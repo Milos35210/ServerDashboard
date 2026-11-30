@@ -1,0 +1,23 @@
+# Vorlage für den systemd-Dienst. install.sh ersetzt die __PLATZHALTER__
+# und legt die fertige Datei unter /etc/systemd/system/dashboard.service ab.
+
+[Unit]
+Description=Home Dashboard (FastAPI + Web-Frontend)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__APP_DIR__/backend
+Environment=DASHBOARD_HOST=__HOST__
+Environment=DASHBOARD_PORT=__PORT__
+Environment=DASHBOARD_DATA_DIR=__APP_DIR__/data
+# Optional: geheime Werte (z. B. später GEMINI_API_KEY) in __APP_DIR__/.env
+EnvironmentFile=-__APP_DIR__/.env
+ExecStart=__APP_DIR__/backend/.venv/bin/python main.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

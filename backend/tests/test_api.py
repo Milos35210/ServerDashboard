@@ -1,0 +1,83 @@
+def test_health(client):
+    assert client.get("/api/health").json() == {"status": "ok"}
+
+
+def test_dashboard_config(client):
+    config = client.get("/api/dashboard").json()
+    types = [w["type"] for w in config["widgets"]]
+    assert "clock" in types and "calendar" in types
+
+
+def test_calendar_crud(client):
+    r = client.post(
+        "/api/widgets/calendar/events",
+        json={"title": "Zahnarzt", "start": "2030-05-14T10:00", "end": "2030-05-14T11:00"},
+    )
+    assert r.status_code == 201
+    event = r.json()
+    assert event["title"] == "Zahnarzt"
+    assert event["start"] == "2030-05-14T10:00:00"
+
+    r = client.get("/api/widgets/calendar/events", params={"start": "2030-05-01T00:00", "end": "2030-06-01T00:00"})
+    assert [e["id"] for e in r.json()] == [event["id"]]
+
+    r = client.put(
+        f"/api/widgets/calendar/events/{event['id']}",
+        json={"title": "Zahnarzt (verschoben)", "start": "2030-05-15T09:00"},
+    )
+    assert r.json()["title"] == "Zahnarzt (verschoben)"
+
+    assert client.delete(f"/api/widgets/calendar/events/{event['id']}").status_code == 204
+    assert client.delete(f"/api/widgets/calendar/events/{event['id']}").status_code == 404
+
+
+def test_all_day_event_spans_days(client):
+    client.post(
+        "/api/widgets/calendar/events",
+        json={"title": "Urlaub", "start": "2030-07-01T15:30", "end": "2030-07-03", "all_day": True},
+    )
+    # Mitten im Urlaub abgefragt, muss er auftauchen
+    r = client.get("/api/widgets/calendar/events", params={"start": "2030-07-02T00:00", "end": "2030-07-03T00:00"})
+    events = r.json()
+    assert len(events) == 1
+    assert events[0]["start"] == "2030-07-01T00:00:00"
+
+
+def test_end_before_start_rejected(client):
+    r = client.post(
+        "/api/widgets/calendar/events",
+        json={"title": "Falsch", "start": "2030-01-02T10:00", "end": "2030-01-01T10:00"},
+    )
+    assert r.status_code == 422
+
+
+def test_actions_list_and_run(client):
+    actions = client.get("/api/actions").json()
+    names = {(a["widget"], a["name"]) for a in actions}
+    assert ("calendar", "create_event") in names
+    create = next(a for a in actions if a["name"] == "create_event")
+    assert "title" in create["parameters"]["properties"]
+
+    r = client.post("/api/actions/calendar/create_event", json={"title": "Per Aktion", "start": "2031-01-01T12:00"})
+    assert r.status_code == 200
+    created = r.json()["result"]
+
+    r = client.post("/api/actions/calendar/list_events", json={"start": "2031-01-01", "days": 1})
+    assert [e["id"] for e in r.json()["result"]] == [created["id"]]
+
+    r = client.post("/api/actions/calendar/delete_event", json={"id": created["id"]})
+    assert r.json()["result"] == {"deleted": True}
+
+
+def test_action_errors(client):
+    assert client.post("/api/actions/calendar/nope", json={}).status_code == 404
+    assert client.post("/api/actions/calendar/create_event", json={"title": ""}).status_code == 422
+
+
+def test_ai_tools_built_from_actions():
+    from ai.tools import build_tools, split_tool_name
+    from main import WIDGETS
+
+    tools = build_tools(WIDGETS)
+    assert any(t["name"] == "calendar__create_event" for t in tools)
+    assert split_tool_name("calendar__create_event") == ("calendar", "create_event")

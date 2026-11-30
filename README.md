@@ -1,17 +1,190 @@
-Home Server & Kalender Dashboard
+# Home Server & Kalender Dashboard
 
-Ein zentrales Dashboard zur Verwaltung von Server-Diensten, Container-Infrastruktur und persönlichen Terminen. Dieses Projekt kombiniert System-Monitoring mit einer übersichtlichen Kalender-Integration, optimiert für den Betrieb auf Single-Board-Computern.
+Ein zentrales Dashboard für den Raspberry Pi: Uhr, Kalender und später Server-Monitoring,
+Docker- und Pi-hole-Übersicht. Es läuft als Web-App direkt auf dem Pi und ist von jedem
+Gerät in deinem Tailscale-Netz (PC, Handy, Tablet) im Browser erreichbar.
 
-Features
+## Aufbau
 
-    Integrierter Kalender: Verwaltung und Visualisierung von Terminen, Aufgaben und Timelines.
+```
+ServerDashboard/
+├── backend/                 FastAPI (Python)
+│   ├── main.py              Start: lädt Widgets, API, liefert das Frontend aus
+│   ├── core/                Konfiguration, SQLite, Widget-Schnittstelle
+│   ├── widgets/             Backend-Teil der Widgets (z. B. calendar/)
+│   ├── ai/                  Platz für die spätere KI (Gemini / Ollama)
+│   └── tests/
+├── frontend/                React + Vite
+│   └── src/
+│       ├── components/      Dashboard-Raster, Widget-Rahmen
+│       └── widgets/         Clock/, Calendar/, registry.js
+├── config/dashboard.json    Welche Widgets wo angezeigt werden
+├── deploy/                  install.sh, systemd-Dienst, Kiosk-Modus
+└── data/                    SQLite-Datenbank (wird automatisch angelegt, nicht im Git)
+```
 
-    Server- & Netzwerk-Monitoring: Übersicht über Systemressourcen und Netzwerkinfrastruktur (z.B. Tailscale-Verbindungen).
+Auf dem Pi läuft **ein** Dienst: Das Backend beantwortet `/api/...` und liefert gleichzeitig
+das fertig gebaute Frontend aus `frontend/dist` aus. Es braucht also kein Electron und keinen
+extra Webserver.
 
-    Container-Verwaltung: Schnittstellen-Integration zur Überwachung laufender Docker-Services (ähnlich Portainer).
+**Tech Stack:** Python 3.11+, FastAPI, SQLite · React 19, Vite · systemd · Tailscale
 
-    DNS & Ad-Blocking Stats: Einbindung von Netzwerk-Metriken (z.B. aus Pi-hole) direkt ins Dashboard.
+## Am PC entwickeln
 
-    Responsive UI: Klar strukturiertes Frontend für Desktop und mobile Endgeräte.
+Zwei Terminals:
 
-Tech Stack
+```bash
+# 1) Backend
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python main.py            # läuft auf http://localhost:8000
+
+# 2) Frontend mit Live-Reload
+cd frontend
+npm install
+npm run dev                         # http://localhost:5173, /api wird ans Backend weitergeleitet
+```
+
+Tests: `cd backend && .venv/bin/python -m pytest` · Lint: `cd frontend && npm run lint`
+
+## Auf dem Raspberry Pi installieren
+
+Voraussetzung: Raspberry Pi OS (Bookworm oder neuer), Git, und für den Frontend-Build
+Node.js 20.19+ bzw. 22.12+. Bei Raspberry Pi OS Bookworm ist das mitgelieferte Node zu alt,
+dann Node 22 installieren:
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+sudo apt-get install -y nodejs
+```
+
+Dann:
+
+```bash
+git clone https://github.com/Milos35210/ServerDashboard.git ~/ServerDashboard
+cd ~/ServerDashboard
+./deploy/install.sh
+```
+
+Das Skript legt die Python-Umgebung an, baut das Frontend, richtet den systemd-Dienst
+`dashboard` ein und startet ihn. Er startet beim Booten und nach Abstürzen automatisch.
+
+**Aktualisieren:** `git pull && ./deploy/install.sh`
+
+Nützliche Befehle:
+
+```bash
+sudo systemctl status dashboard     # läuft er?
+journalctl -u dashboard -f          # Logs live ansehen
+sudo systemctl restart dashboard    # neu starten
+```
+
+## Zugriff von unterwegs: Tailscale
+
+1. **Auf dem Pi** Tailscale installieren und anmelden. `--ssh` schaltet Tailscale SSH ein:
+   ```bash
+   curl -fsSL https://tailscale.com/install.sh | sh
+   sudo tailscale up --ssh
+   ```
+2. **Auf PC und Handy** die Tailscale-App installieren und mit demselben Konto anmelden.
+3. **Dashboard öffnen:** `http://<pi-name>:8000` (z. B. `http://raspberrypi:8000`).
+   Der Name funktioniert dank MagicDNS. Alternativ die Tailscale-IP aus `tailscale ip -4`.
+4. **SSH:** `ssh <benutzer>@<pi-name>`. Läuft über Tailscale, Port 22 muss nirgends
+   freigegeben werden.
+
+Optional HTTPS mit echtem Zertifikat (in der Tailscale-Admin-Konsole unter DNS „HTTPS
+Certificates“ aktivieren):
+
+```bash
+DASHBOARD_HOST=127.0.0.1 ./deploy/install.sh   # Dashboard nur noch lokal auf dem Pi
+sudo tailscale serve --bg 8000                 # -> https://<pi-name>.<tailnet>.ts.net
+```
+
+**Sicherheit:** Das Dashboard hat (noch) kein Login. Deshalb **kein** Portforwarding am Router
+und **kein** `tailscale funnel`, sonst wäre es öffentlich im Internet. Im eigenen Tailnet
+sehen es nur deine Geräte.
+
+## Bildschirm am Pi (optional, Kiosk-Modus)
+
+Wenn ein Monitor am Pi hängt, zeigt Chromium das Dashboard nach dem Booten im Vollbild:
+
+```bash
+mkdir -p ~/.config/labwc
+echo "$HOME/ServerDashboard/deploy/kiosk.sh &" >> ~/.config/labwc/autostart
+sudo reboot
+```
+
+## Layout anpassen
+
+`config/dashboard.json` legt fest, welche Widgets wo stehen. Das Raster hat 12 Spalten,
+eine Zeile ist 80 px hoch. `x`/`y` sind Spalte/Zeile (ab 1), `w`/`h` Breite/Höhe in Feldern.
+Lässt du `y` weg, rutscht das Widget automatisch in die nächste freie Zeile.
+Änderungen gelten nach einem Neuladen im Browser, ohne Neustart.
+
+```json
+{ "id": "clock", "type": "clock", "x": 1, "y": 1, "w": 4, "h": 3,
+  "settings": { "showSeconds": true, "showDate": true } }
+```
+
+Auf schmalen Bildschirmen (Handy) stehen die Widgets automatisch untereinander.
+
+## Neues Widget bauen
+
+Ein Widget besteht aus einem Frontend-Teil und, wenn es Daten braucht, einem Backend-Teil.
+
+**Frontend:** Ordner `frontend/src/widgets/MeinWidget/` mit
+
+```js
+// index.js
+import MeinWidget from './MeinWidget.jsx'
+export default { type: 'mein-widget', title: 'Mein Widget', component: MeinWidget }
+```
+
+Die Komponente bekommt `settings` (aus der Konfig) als Prop. Daten holt sie mit
+`api.get('/widgets/mein-widget/...')` aus `src/api.js`.
+
+**Backend (optional):** Ordner `backend/widgets/mein_widget/` mit einer `__init__.py`:
+
+```python
+from fastapi import APIRouter
+from core.widget import Action, Widget
+
+router = APIRouter()
+
+@router.get("/status")
+def status():
+    return {"ok": True}
+
+widget = Widget(id="mein-widget", title="Mein Widget", router=router, actions=[...])
+```
+
+Die Endpunkte liegen dann unter `/api/widgets/mein-widget/...`. Zum Schluss in
+`config/dashboard.json` eintragen. Beide Teile werden automatisch gefunden.
+
+## Aktionen und die spätere KI
+
+Jedes Widget kann **Aktionen** anbieten, also Funktionen mit beschriebenen Parametern
+(z. B. `calendar/create_event`). Sie sind einheitlich erreichbar:
+
+```bash
+curl http://raspberrypi:8000/api/actions                       # alle Aktionen + Parameter
+curl -X POST http://raspberrypi:8000/api/actions/calendar/create_event \
+     -H 'Content-Type: application/json' \
+     -d '{"title": "Zahnarzt", "start": "2026-12-03T10:00"}'
+```
+
+Genau diese Beschreibungen bekommt später eine KI (Gemini API oder lokal über Ollama)
+als Werkzeuge. Sagt man ihr „Trag mir Donnerstag 10 Uhr Zahnarzt ein“, ruft sie
+`create_event` auf. Die Vorbereitung dafür liegt in `backend/ai/`. API-Schlüssel kommen
+später in eine `.env`-Datei im Projektordner, die nicht ins Git wandert.
+
+Die komplette API-Dokumentation gibt es unter `http://<pi-name>:8000/docs`.
+
+## Ideen für weitere Widgets
+
+- **Server-Monitoring:** CPU, RAM, Temperatur, Speicher des Pi
+- **Netzwerk:** Tailscale-Geräte und Verbindungen
+- **Container:** laufende Docker-Services (ähnlich Portainer)
+- **DNS & Ad-Blocking:** Statistiken aus Pi-hole
+- **Kalender-Sync:** Google- oder iCloud-Kalender per ICS/CalDAV
