@@ -98,8 +98,13 @@ Certificates“ aktivieren):
 
 ```bash
 DASHBOARD_HOST=127.0.0.1 ./deploy/install.sh   # Dashboard nur noch lokal auf dem Pi
-sudo tailscale serve --bg 8000                 # -> https://<pi-name>.<tailnet>.ts.net
+sudo tailscale serve --bg --https=8443 8000    # -> https://<pi-name>.<tailnet>.ts.net:8443
+sudo tailscale serve status                    # zeigt alles, was der Pi gerade freigibt
 ```
+
+Port 8443 statt dem Standard-Port 443, weil dort oft schon etwas anderes läuft (z. B. Immich).
+Ein `tailscale serve --bg 8000` ohne `--https=...` würde das ersetzen. Abschalten nur des
+Dashboards: `sudo tailscale serve --https=8443 off` (nie `tailscale serve reset`, das löscht alles).
 
 **Sicherheit:** Das Dashboard hat (noch) kein Login. Deshalb **kein** Portforwarding am Router
 und **kein** `tailscale funnel`, sonst wäre es öffentlich im Internet. Im eigenen Tailnet
