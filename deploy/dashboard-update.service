@@ -1,0 +1,16 @@
+# Vorlage: install.sh legt die fertige Datei unter /etc/systemd/system/ ab.
+# Wird von dashboard-update.timer gestartet, siehe deploy/update.sh.
+# Läuft als root, damit install.sh den Dienst ohne Passwortabfrage neu starten kann.
+# git, pip und npm laufen trotzdem als __USER__.
+
+[Unit]
+Description=Home Dashboard: Update von GitHub holen und einspielen
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=__APP_DIR__/deploy/update.sh
+TimeoutStartSec=30min
+# Der Build soll das laufende Dashboard nicht ausbremsen
+Nice=10

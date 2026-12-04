@@ -1,0 +1,13 @@
+# Vorlage: install.sh legt die fertige Datei unter /etc/systemd/system/ ab.
+# Startet einmal am Tag um 4 Uhr dashboard-update.service. War der Pi um 4 Uhr aus,
+# holt er die Prüfung nach dem nächsten Einschalten nach.
+
+[Unit]
+Description=Home Dashboard: täglich nach Updates auf GitHub schauen
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

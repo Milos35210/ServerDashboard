@@ -70,7 +70,27 @@ cd ~/ServerDashboard
 Das Skript legt die Python-Umgebung an, baut das Frontend, richtet den systemd-Dienst
 `dashboard` ein und startet ihn. Er startet beim Booten und nach Abstürzen automatisch.
 
-**Aktualisieren:** `git pull && ./deploy/install.sh`
+### Updates
+
+Neue Commits auf `main` landen so auf dem Pi:
+
+```bash
+cd ~/ServerDashboard
+./deploy/update.sh                  # holt Neues von GitHub, baut und startet neu
+```
+
+Ist nichts Neues da, passiert nichts. Dasselbe läuft außerdem **jeden Tag um 4 Uhr**
+automatisch über den systemd-Timer `dashboard-update.timer`, den `install.sh` einrichtet.
+War der Pi um 4 Uhr aus, holt er es nach dem Einschalten nach.
+
+```bash
+journalctl -u dashboard-update -n 50                  # was das letzte Auto-Update gemacht hat
+systemctl list-timers dashboard-update                # wann es das nächste Mal läuft
+sudo systemctl disable --now dashboard-update.timer   # Auto-Update aus (enable --now = wieder an)
+```
+
+Bitte auf dem Pi nichts im Repo ändern oder committen, sonst bricht das Update ab und sagt
+warum. Port und Host aus dem ersten `install.sh`-Lauf bleiben bei Updates erhalten.
 
 Nützliche Befehle:
 
