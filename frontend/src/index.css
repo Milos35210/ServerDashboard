@@ -137,6 +137,52 @@ h4 {
   color: var(--text-muted);
 }
 
+/* Aufklappbare Widgets ("collapsible": true): die Kopfzeile ist ein Knopf */
+.widget-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding-bottom: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.widget-toggle:hover {
+  color: var(--text-h);
+}
+
+.widget-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 14px;
+}
+
+.widget-chevron {
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.widget-toggle[aria-expanded='true'] .widget-chevron {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+/* Zugeklappt füllt der Knopf die ganze Leiste */
+.widget.is-collapsed .widget-toggle {
+  flex: 1;
+  padding: 0 16px;
+}
+
 .widget-body {
   flex: 1;
   min-height: 0;

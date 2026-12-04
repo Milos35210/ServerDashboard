@@ -1,6 +1,6 @@
 # Home Server & Kalender Dashboard
 
-Ein zentrales Dashboard für den Raspberry Pi: Uhr, Kalender und später Server-Monitoring,
+Ein zentrales Dashboard für den Raspberry Pi: Uhr, Kalender, Systemwerte des Pi und später
 Docker- und Pi-hole-Übersicht. Es läuft als Web-App direkt auf dem Pi und ist von jedem
 Gerät in deinem Tailscale-Netz (PC, Handy, Tablet) im Browser erreichbar.
 
@@ -11,13 +11,13 @@ ServerDashboard/
 ├── backend/                 FastAPI (Python)
 │   ├── main.py              Start: lädt Widgets, API, liefert das Frontend aus
 │   ├── core/                Konfiguration, SQLite, Widget-Schnittstelle
-│   ├── widgets/             Backend-Teil der Widgets (z. B. calendar/)
+│   ├── widgets/             Backend-Teil der Widgets (calendar/, system/)
 │   ├── ai/                  Platz für die spätere KI (Gemini / Ollama)
 │   └── tests/
 ├── frontend/                React + Vite
 │   └── src/
 │       ├── components/      Dashboard-Raster, Widget-Rahmen
-│       └── widgets/         Clock/, Calendar/, registry.js
+│       └── widgets/         Clock/, Calendar/, System/, registry.js
 ├── config/dashboard.json    Welche Widgets wo angezeigt werden
 ├── deploy/                  install.sh, systemd-Dienst, Kiosk-Modus
 └── data/                    SQLite-Datenbank (wird automatisch angelegt, nicht im Git)
@@ -132,7 +132,27 @@ Lässt du `y` weg, rutscht das Widget automatisch in die nächste freie Zeile.
   "settings": { "showSeconds": true, "showDate": true } }
 ```
 
-Auf schmalen Bildschirmen (Handy) stehen die Widgets automatisch untereinander.
+Auf schmalen Bildschirmen (Handy) stehen die Widgets automatisch untereinander, in der
+Reihenfolge aus der Datei.
+
+Mit `"collapsible": true` wird ein Widget aufklappbar: Zugeklappt ist es nur eine Leiste
+(eine Rasterzeile), ein Klick auf die Kopfzeile klappt es auf die volle Höhe `h` auf.
+Der Browser merkt sich, ob es offen ist. So sitzt die Server-Kachel unter der Uhr:
+
+```json
+{ "id": "system", "type": "system", "x": 1, "y": 4, "w": 4, "h": 4,
+  "collapsible": true, "settings": { "refreshSeconds": 3 } }
+```
+
+## Server-Werte
+
+Die Kachel „Server“ zeigt die Werte des Pi, auf dem das Backend läuft: CPU-Auslastung,
+CPU-Temperatur, Last, RAM, belegten und freien Speicherplatz (SD-Karte und angesteckte
+Platten, die Boot-Partition wird ausgelassen) und wie lange er schon läuft. Solange sie
+aufgeklappt ist, fragt sie alle `refreshSeconds` Sekunden neu ab. Ab 90 % wird ein Balken
+rot, ab 75 °C die Temperatur.
+
+Die Rohdaten gibt es unter `/api/widgets/system/stats`, für die KI als Aktion `system/get_stats`.
 
 ## Neues Widget bauen
 
@@ -188,7 +208,6 @@ Die komplette API-Dokumentation gibt es unter `http://<pi-name>:8000/docs`.
 
 ## Ideen für weitere Widgets
 
-- **Server-Monitoring:** CPU, RAM, Temperatur, Speicher des Pi
 - **Netzwerk:** Tailscale-Geräte und Verbindungen
 - **Container:** laufende Docker-Services (ähnlich Portainer)
 - **DNS & Ad-Blocking:** Statistiken aus Pi-hole

@@ -81,3 +81,24 @@ def test_ai_tools_built_from_actions():
     tools = build_tools(WIDGETS)
     assert any(t["name"] == "calendar__create_event" for t in tools)
     assert split_tool_name("calendar__create_event") == ("calendar", "create_event")
+
+
+def test_system_stats(client):
+    r = client.get("/api/widgets/system/stats")
+    assert r.status_code == 200
+    stats = r.json()
+    assert stats["hostname"]
+    assert 0 <= stats["cpu"]["percent"] <= 100
+    assert len(stats["cpu"]["load"]) == 3
+    assert stats["memory"]["total"] > 0
+    assert stats["disks"] and stats["disks"][0]["mountpoint"] == "/"
+    disk = stats["disks"][0]
+    assert disk["used"] + disk["free"] <= disk["total"]
+
+
+def test_system_action(client):
+    actions = client.get("/api/actions").json()
+    assert any(a["widget"] == "system" and a["name"] == "get_stats" for a in actions)
+    r = client.post("/api/actions/system/get_stats", json={})
+    assert r.status_code == 200
+    assert r.json()["result"]["memory"]["total"] > 0

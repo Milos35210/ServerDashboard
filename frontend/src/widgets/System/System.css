@@ -1,0 +1,71 @@
+.sysinfo {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.sys-host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+
+.sys-hostname {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.sys-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.sys-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.sys-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  color: var(--text-h);
+}
+
+.sys-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.sys-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.sys-bar.is-high > span {
+  background: var(--danger);
+}
+
+.sys-detail {
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sys-hot {
+  color: var(--danger);
+  font-weight: 600;
+}
