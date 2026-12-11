@@ -1,5 +1,7 @@
 // Weltall-Hintergrund: Sternenhimmel in drei Tiefen, Nebelwolken, ab und zu eine Sternschnuppe.
-// createSpace(canvas, { theme: 'blue'|'gold' }) -> { setTheme(name), destroy() }
+// createSpace(canvas, { theme: 'blue'|'gold', fps, still }) -> { setTheme(name), setPaused(bool), destroy() }
+//   fps:   höchstens so viele Bilder pro Sekunde (spart Strom, z. B. als Dashboard-Hintergrund)
+//   still: nur ein stehendes Bild (Standard bei "Bewegung reduzieren" im System)
 export function createSpace(canvas, opts = {}) {
   const ctx = canvas.getContext('2d')
   let seed = 42
@@ -17,6 +19,10 @@ export function createSpace(canvas, opts = {}) {
     ],
   }
   let theme = opts.theme || 'blue'
+  const minGap = opts.fps ? 1000 / opts.fps - 2 : 0
+  const still = opts.still ?? window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  let paused = false
+  let lastDraw = 0
   let W = 0,
     H = 0,
     dpr = 1,
@@ -92,12 +98,19 @@ export function createSpace(canvas, opts = {}) {
     canvas.width = Math.round(W * dpr)
     canvas.height = Math.round(H * dpr)
     buildNebula()
+    if ((still || paused) && !raf) raf = requestAnimationFrame(frame)
   }
   const ro = new ResizeObserver(resize)
   ro.observe(canvas)
   resize()
 
   function frame(now) {
+    raf = 0
+    if (minGap && !still && now - lastDraw < minGap) {
+      raf = requestAnimationFrame(frame)
+      return
+    }
+    lastDraw = now
     const dt = Math.min(0.05, (now - last) / 1000)
     last = now
     time += dt
@@ -166,7 +179,7 @@ export function createSpace(canvas, opts = {}) {
       if (k <= 0 || s.x > W + 200 || s.y > H + 200) shooting = null
     }
     ctx.globalCompositeOperation = 'source-over'
-    raf = requestAnimationFrame(frame)
+    if (!still && !paused) raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
 
@@ -175,6 +188,13 @@ export function createSpace(canvas, opts = {}) {
       if (name === theme) return
       theme = name
       buildNebula()
+    },
+    setPaused(value) {
+      paused = Boolean(value)
+      if (paused || still) return
+      cancelAnimationFrame(raf)
+      last = performance.now()
+      raf = requestAnimationFrame(frame)
     },
     destroy() {
       cancelAnimationFrame(raf)

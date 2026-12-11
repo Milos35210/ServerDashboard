@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { useServices } from '../lib/useServer.js'
 import { widgetTypes } from '../widgets/registry.js'
 import Sidebar from './Sidebar.jsx'
+import SpaceBackground from './SpaceBackground.jsx'
 import WidgetFrame from './WidgetFrame.jsx'
 import Jarvis from './jarvis/Jarvis.jsx'
 import './Shell.css'
@@ -36,6 +37,7 @@ function serviceSummary(services) {
 export default function Dashboard() {
   const [config, setConfig] = useState(null)
   const [error, setError] = useState(null)
+  const [jarvisOpen, setJarvisOpen] = useState(false)
   const now = useMinute()
   const { data: services } = useServices()
 
@@ -67,35 +69,39 @@ export default function Dashboard() {
   const hello = config.name ? `${greeting(now.getHours())}, ${config.name}` : greeting(now.getHours())
 
   return (
-    <div className="app" id="top">
-      <Sidebar title={config.title} links={config.links} widgets={config.widgets} />
-      <div className="app-main">
-        <header className="app-header">
-          <div>
-            <h1>{hello}</h1>
-            <p className="app-subtitle">
-              {dateFormat.format(now)}
-              {summary && ` · ${summary}`}
-            </p>
-          </div>
-          <Jarvis title={config.title} />
-        </header>
-        <main className="dashboard-grid">
-          {config.widgets.map((item) => {
-            const type = widgetTypes[item.type]
-            const WidgetComponent = type?.component
-            return (
-              <WidgetFrame key={item.id} title={item.title || type?.title || item.type} layout={item}>
-                {WidgetComponent ? (
-                  <WidgetComponent settings={item.settings || {}} widgetId={item.id} />
-                ) : (
-                  <div className="error-text">Unbekannter Widget-Typ „{item.type}“</div>
-                )}
-              </WidgetFrame>
-            )
-          })}
-        </main>
+    <>
+      {/* Hinter JARVIS ist das Dashboard verdeckt, dann muss der Himmel hier nicht weiterlaufen */}
+      <SpaceBackground paused={jarvisOpen} />
+      <div className="app" id="top">
+        <Sidebar title={config.title} links={config.links} widgets={config.widgets} />
+        <div className="app-main">
+          <header className="app-header">
+            <div>
+              <h1>{hello}</h1>
+              <p className="app-subtitle">
+                {dateFormat.format(now)}
+                {summary && ` · ${summary}`}
+              </p>
+            </div>
+            <Jarvis title={config.title} onOpenChange={setJarvisOpen} />
+          </header>
+          <main className="dashboard-grid">
+            {config.widgets.map((item) => {
+              const type = widgetTypes[item.type]
+              const WidgetComponent = type?.component
+              return (
+                <WidgetFrame key={item.id} title={item.title || type?.title || item.type} layout={item}>
+                  {WidgetComponent ? (
+                    <WidgetComponent settings={item.settings || {}} widgetId={item.id} />
+                  ) : (
+                    <div className="error-text">Unbekannter Widget-Typ „{item.type}“</div>
+                  )}
+                </WidgetFrame>
+              )
+            })}
+          </main>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

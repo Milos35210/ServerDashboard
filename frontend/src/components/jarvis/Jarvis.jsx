@@ -48,7 +48,7 @@ function actionLabel(a) {
 /** Lesende Aktionen ändern nichts, nur nach den anderen müssen Widgets neu laden */
 const changesData = (action) => !/^(get|list)_/.test(action)
 
-export default function Jarvis({ title }) {
+export default function Jarvis({ title, onOpenChange }) {
   const [status, setStatus] = useState(null)
   const [open, setOpen] = useState(false)
   const [phase, setPhase] = useState('idle') // idle | listen | think | answer | error
@@ -194,6 +194,7 @@ export default function Jarvis({ title }) {
 
   function openPanel() {
     setOpen(true)
+    onOpenChange?.(true)
     if (enabled && mic && phase !== 'think') listen()
   }
 
@@ -202,6 +203,7 @@ export default function Jarvis({ title }) {
     stopSpeaking()
     setSpeaking(false)
     setOpen(false)
+    onOpenChange?.(false)
     if (phase === 'listen') setPhase('idle')
   }
 
