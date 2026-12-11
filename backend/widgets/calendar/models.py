@@ -49,3 +49,7 @@ class ListEventsParams(BaseModel):
 
 class EventId(BaseModel):
     id: int = Field(description="ID des Termins")
+
+
+class EventUpdate(EventIn):
+    id: int = Field(description="ID des Termins, der geändert wird")

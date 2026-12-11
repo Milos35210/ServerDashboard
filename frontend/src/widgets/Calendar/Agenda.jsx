@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../api.js'
+import { useOnChanged } from '../../lib/changes.js'
 import Icon from '../../components/icons.jsx'
 import FullCalendar from './FullCalendar.jsx'
 import { addDays, isoDate, isoDateTime, parseDate, timeLabel } from './dates.js'
@@ -21,6 +22,11 @@ export default function Agenda({ limit = 5 }) {
   const [events, setEvents] = useState([])
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // Neu laden, wenn z. B. JARVIS einen Termin geändert hat
+  useOnChanged(
+    'calendar',
+    useCallback(() => setReloadKey((k) => k + 1), []),
+  )
   const [now, setNow] = useState(() => new Date())
   const dialog = useRef(null)
 

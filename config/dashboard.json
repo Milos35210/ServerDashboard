@@ -1,6 +1,7 @@
 {
   "title": "Milos-Server",
   "name": "Milos",
+  "assistant": { "name": "JARVIS", "theme": "blue" },
   "links": [
     { "title": "Fotos (Immich)", "url": "https://foto.milos-server.de", "icon": "photo" },
     { "title": "Pi-hole", "url": "https://pihole.milos-server.de/admin/", "icon": "shield" }

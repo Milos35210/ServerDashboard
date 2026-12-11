@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from core.widget import Action, Widget
 
 from . import store
-from .models import Event, EventId, EventIn, ListEventsParams
+from .models import Event, EventId, EventIn, EventUpdate, ListEventsParams
 
 router = APIRouter()
 
@@ -57,6 +57,13 @@ def _list(params: ListEventsParams) -> list[dict]:
     return [e.model_dump(mode="json") for e in events]
 
 
+def _update(params: EventUpdate) -> dict:
+    event = store.update_event(params.id, EventIn(**params.model_dump(exclude={"id"})))
+    if event is None:
+        raise ValueError(f"Termin {params.id} gibt es nicht")
+    return event.model_dump(mode="json")
+
+
 def _delete(params: EventId) -> dict:
     return {"deleted": store.delete_event(params.id)}
 
@@ -70,6 +77,13 @@ widget = Widget(
     actions=[
         Action("create_event", "Legt einen neuen Termin im Kalender an.", EventIn, _create),
         Action("list_events", "Listet die Termine ab einem Tag für eine Anzahl Tage auf.", ListEventsParams, _list),
+        Action(
+            "update_event",
+            "Ändert einen bestehenden Termin (z. B. verschieben oder umbenennen). Alle Felder neu angeben, "
+            "die ID und die bisherigen Werte vorher mit list_events holen.",
+            EventUpdate,
+            _update,
+        ),
         Action("delete_event", "Löscht einen Termin anhand seiner ID.", EventId, _delete),
     ],
 )

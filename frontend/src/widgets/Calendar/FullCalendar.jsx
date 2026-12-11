@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api.js'
+import { useOnChanged } from '../../lib/changes.js'
 import DayPanel from './DayPanel.jsx'
 import MonthGrid from './MonthGrid.jsx'
 import { addDays, eventDays, isoDate, isoDateTime, monthGrid, startOfMonth } from './dates.js'
@@ -16,6 +17,11 @@ export default function FullCalendar() {
   const [upcoming, setUpcoming] = useState([])
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // Neu laden, wenn z. B. JARVIS einen Termin geändert hat
+  useOnChanged(
+    'calendar',
+    useCallback(() => setReloadKey((k) => k + 1), []),
+  )
 
   const days = useMemo(() => monthGrid(month), [month])
   const rangeStart = isoDateTime(days[0])

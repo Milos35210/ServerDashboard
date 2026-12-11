@@ -1,7 +1,7 @@
 # Home Server & Kalender Dashboard
 
-Ein zentrales Dashboard für den Raspberry Pi: Uhr, Kalender, Systemwerte des Pi und später
-Docker- und Pi-hole-Übersicht. Es läuft als Web-App direkt auf dem Pi und ist von jedem
+Ein zentrales Dashboard für den Raspberry Pi: Uhr, Kalender, Systemwerte des Pi, der
+KI-Assistent JARVIS und später Docker- und Pi-hole-Übersicht. Es läuft als Web-App direkt auf dem Pi und ist von jedem
 Gerät in deinem Tailscale-Netz (PC, Handy, Tablet) im Browser erreichbar.
 
 ## Aufbau
@@ -12,11 +12,11 @@ ServerDashboard/
 │   ├── main.py              Start: lädt Widgets, API, liefert das Frontend aus
 │   ├── core/                Konfiguration, SQLite, Widget-Schnittstelle
 │   ├── widgets/             Backend-Teil der Widgets (calendar/, system/)
-│   ├── ai/                  Platz für die spätere KI (Gemini / Ollama)
+│   ├── ai/                  KI-Assistent: Gemini-Anbindung, Werkzeuge aus Widget-Aktionen
 │   └── tests/
 ├── frontend/                React + Vite
 │   └── src/
-│       ├── components/      Seitenleiste, Dashboard-Raster, Widget-Rahmen, Diagramme
+│       ├── components/      Seitenleiste, Dashboard-Raster, Widget-Rahmen, Diagramme, jarvis/
 │       ├── lib/             Gemeinsame Abfragen (Serverwerte, Dienste)
 │       └── widgets/         Clock/, Calendar/, Kpis/, CpuHistory/, Temperature/, System/
 ├── config/dashboard.json    Welche Widgets wo angezeigt werden
@@ -248,7 +248,7 @@ widget = Widget(id="mein-widget", title="Mein Widget", router=router, actions=[.
 Die Endpunkte liegen dann unter `/api/widgets/mein-widget/...`. Zum Schluss in
 `config/dashboard.json` eintragen. Beide Teile werden automatisch gefunden.
 
-## Aktionen und die spätere KI
+## Aktionen
 
 Jedes Widget kann **Aktionen** anbieten, also Funktionen mit beschriebenen Parametern
 (z. B. `calendar/create_event`). Sie sind einheitlich erreichbar:
@@ -260,12 +260,62 @@ curl -X POST http://raspberrypi:8000/api/actions/calendar/create_event \
      -d '{"title": "Zahnarzt", "start": "2026-12-03T10:00"}'
 ```
 
-Genau diese Beschreibungen bekommt später eine KI (Gemini API oder lokal über Ollama)
-als Werkzeuge. Sagt man ihr „Trag mir Donnerstag 10 Uhr Zahnarzt ein“, ruft sie
-`create_event` auf. Die Vorbereitung dafür liegt in `backend/ai/`. API-Schlüssel kommen
-später in eine `.env`-Datei im Projektordner, die nicht ins Git wandert.
+Genau diese Beschreibungen bekommt JARVIS als Werkzeuge (siehe unten). Ein neues Widget mit
+Aktionen kann JARVIS also sofort bedienen, ohne dass man an der KI etwas ändert.
 
 Die komplette API-Dokumentation gibt es unter `http://<pi-name>:8000/docs`.
+
+## KI-Assistent JARVIS
+
+Oben rechts im Dashboard sitzt der Knopf **„Frag JARVIS“** (oder `Strg+K`). Er öffnet eine
+Vollbild-Ansicht mit neuronaler Kugel. Man spricht oder tippt, z. B.:
+
+- „Trag morgen um 15 Uhr Friseur ein“
+- „Was steht diese Woche an?“ · „Verschieb den Zahnarzt auf Freitag 10 Uhr“
+- „Wie warm ist der Pi gerade?“ · „Wie war die CPU in der letzten Stunde?“
+
+Dahinter steckt Gemini (Google). Die Sprachaufnahme geht als Audio ans Backend und von dort
+an Gemini, das versteht sie direkt. Das klappt so in jedem Browser, auch in Firefox. Die
+Antwort wird angezeigt und vom Browser vorgelesen (abschaltbar über den Lautsprecher-Knopf).
+
+### Einrichten
+
+1. Auf [aistudio.google.com/apikey](https://aistudio.google.com/apikey) einen API-Schlüssel
+   anlegen („Create API key“). Der kostenlose Tarif reicht für den Anfang.
+2. Auf dem Pi im Projektordner eine Datei `.env` anlegen (wandert nicht ins Git, Vorlage:
+   `.env.example`):
+
+   ```bash
+   cd ~/ServerDashboard
+   cp .env.example .env
+   nano .env            # GEMINI_API_KEY=... eintragen
+   chmod 600 .env
+   sudo systemctl restart dashboard
+   ```
+
+3. Fertig. Ohne Schlüssel zeigt JARVIS einen Hinweis statt zu antworten.
+
+Optional in der `.env`: `GEMINI_MODEL=gemini-3.5-flash` für ein schlaueres (etwas
+langsameres) Modell. Standard ist `gemini-3.1-flash-lite`.
+
+**Mikrofon:** Browser geben das Mikrofon nur auf https-Seiten frei, also über
+`https://dashboard.<deine-domain>` (Caddy), nicht über `http://<pi-name>:8000`. Tippen geht
+überall.
+
+**Kosten:** Im kostenlosen Tarif nichts, dafür gibt es ein Limit an Anfragen pro Minute und
+Tag. Im kostenlosen Tarif darf Google die Anfragen zur Verbesserung seiner Modelle nutzen.
+Wer das nicht will, schaltet das Projekt in AI Studio auf den bezahlten Tarif um, am Code
+ändert sich dabei nichts.
+
+In `config/dashboard.json` lassen sich Name und Farbe ändern (`theme`: `blue` oder `gold`):
+
+```json
+"assistant": { "name": "JARVIS", "theme": "blue" }
+```
+
+Endpunkte: `GET /api/ai/status` (eingerichtet?) und `POST /api/ai/ask` mit
+`{"text": "..."}` oder `{"audio": "<base64>", "mime_type": "audio/webm"}`, optional
+`"history"` mit dem bisherigen Gespräch.
 
 ## Ideen für weitere Widgets
 
