@@ -3,12 +3,14 @@ import { gb, number, useSystemHistory, useSystemStats } from '../../lib/useServe
 import './Kpis.css'
 
 // Kennzahlen-Leiste: CPU, RAM, Temperatur, Speicher als vier leuchtende Kacheln.
-// Die kleinen Linien zeigen die letzten 10 Minuten.
+// Die kleinen Linien zeigen die letzten 10 Minuten. "link" in den settings macht die
+// Kacheln zu Links, z. B. auf die Server-Seite.
 
-function Tile({ label, value, unit, note, percent, color, spark }) {
+function Tile({ label, value, unit, note, percent, color, spark, href }) {
   const level = Math.min(100, Math.max(0, percent ?? 0))
+  const Box = href ? 'a' : 'div'
   return (
-    <div className="kpi glass" style={{ '--c': color }}>
+    <Box className="kpi glass" style={{ '--c': color }} href={href}>
       <div className="kpi-head">
         <span className="label">{label}</span>
         <span className="kpi-note">{note}</span>
@@ -30,12 +32,12 @@ function Tile({ label, value, unit, note, percent, color, spark }) {
       >
         <span style={{ width: `${level}%` }} />
       </div>
-    </div>
+    </Box>
   )
 }
 
 export default function Kpis({ settings = {} }) {
-  const { warnAt = 75 } = settings
+  const { warnAt = 75, link } = settings
   const { data: stats, error } = useSystemStats()
   const { data: history } = useSystemHistory()
 
@@ -62,6 +64,7 @@ export default function Kpis({ settings = {} }) {
         note={`${cpu.cores} Kerne`}
         percent={cpu.percent}
         color="#45e0ff"
+        href={link}
         spark={recent.map((p) => p.cpu)}
       />
       <Tile
@@ -71,6 +74,7 @@ export default function Kpis({ settings = {} }) {
         note={`${number.format(memory.used / 1024 ** 3)} / ${gb(memory.total)}`}
         percent={memory.percent}
         color="#7c9bff"
+        href={link}
         spark={recent.map((p) => p.memory)}
       />
       <Tile
@@ -80,6 +84,7 @@ export default function Kpis({ settings = {} }) {
         note={temp == null ? 'nicht messbar' : hot ? 'heiß!' : 'ok'}
         percent={temp != null ? (temp / 90) * 100 : 0}
         color={hot ? '#ff6b81' : '#3ff0b0'}
+        href={link}
         spark={recent.map((p) => p.temperature).filter((t) => t != null)}
       />
       {root && (
@@ -90,6 +95,7 @@ export default function Kpis({ settings = {} }) {
           note={`${gb(root.free)} frei`}
           percent={root.percent}
           color={root.percent >= 90 ? '#ff6b81' : '#9a7bff'}
+          href={link}
         />
       )}
       {error && <div className="kpis-error error-text">Aktualisieren fehlgeschlagen: {error}</div>}

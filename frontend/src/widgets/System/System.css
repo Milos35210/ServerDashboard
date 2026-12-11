@@ -7,6 +7,7 @@
 }
 
 .sys-host {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -70,4 +71,14 @@
 .sys-hot {
   color: var(--danger);
   font-weight: 600;
+}
+
+/* Breite Kachel (z. B. Server-Seite): Balken in zwei Spalten */
+@container (min-width: 640px) {
+  .sysinfo {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 14px 28px;
+  }
 }

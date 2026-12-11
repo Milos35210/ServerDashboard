@@ -19,9 +19,9 @@
 .jarvis-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 7px 20px 7px 7px;
+  gap: 10px;
+  min-height: 44px;
+  padding: 5px 16px 5px 5px;
   border-radius: 999px;
   border: 1px solid rgba(var(--j-rgb), 0.4);
   background: rgba(18, 38, 92, 0.7);
@@ -50,9 +50,15 @@
 
 .jarvis-mini {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   flex: none;
+}
+
+/* In der Seitenleiste: volle Breite */
+.jarvis-trigger.is-sidebar {
+  width: 100%;
+  border-radius: 14px;
 }
 
 .jarvis-mini-ring {
@@ -64,7 +70,7 @@
 }
 
 .jarvis-mini-ring.is-inner {
-  inset: 6px;
+  inset: 5px;
   border: 3px solid transparent;
   border-top-color: var(--j-2);
   border-left-color: var(--j-2);
@@ -74,7 +80,7 @@
 
 .jarvis-mini-core {
   position: absolute;
-  inset: 14px;
+  inset: 12px;
   border-radius: 50%;
   background: #dffaff;
   box-shadow: 0 0 12px var(--j);
@@ -87,11 +93,11 @@
 }
 
 .jarvis-trigger-title {
-  font: 600 15px var(--display);
+  font: 600 14px var(--display);
 }
 
 .jarvis-trigger-sub {
-  font-size: 12px;
+  font-size: 11px;
   color: #9fb3da;
 }
 
@@ -476,5 +482,12 @@
   .jarvis-mic.is-on,
   .jarvis-stage {
     animation: none;
+  }
+}
+
+/* Handy: Der Knopf in der Seitenleiste reicht, der in der Kopfzeile wäre doppelt */
+@media (max-width: 900px) {
+  .app-header .jarvis-trigger {
+    display: none;
   }
 }

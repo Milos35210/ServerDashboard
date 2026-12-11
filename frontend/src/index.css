@@ -20,17 +20,21 @@
   --on-accent: #041020;
   --glow: 0 0 18px rgba(69, 224, 255, 0.35);
   --shadow: inset 0 1px 0 rgba(170, 210, 255, 0.07), 0 14px 40px rgba(0, 8, 30, 0.45);
+  /* Glas-Kacheln: durchsichtiger Grund, heller Rand oben, leichter Schimmer */
+  --glass: rgba(26, 48, 110, 0.2);
+  --glass-border: rgba(160, 200, 255, 0.17);
+  --glass-sheen: linear-gradient(150deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.012) 42%, rgba(120, 170, 255, 0.035));
 
   --sans: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
   --display: 'Space Grotesk Variable', var(--sans);
   --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
 
   /* Höhe einer Rasterzeile im Dashboard */
-  --row-h: 80px;
-  --gap: 20px;
-  --radius: 18px;
+  --row-h: 56px;
+  --gap: 14px;
+  --radius: 16px;
 
-  font: 16px/1.45 var(--sans);
+  font: 15px/1.45 var(--sans);
   color-scheme: dark;
   color: var(--text);
   /* Am Wurzelelement, nicht am body: sonst deckt der body den Weltall-Hintergrund zu */
@@ -40,6 +44,9 @@
     var(--bg);
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
+  /* Nie seitlich scrollen oder am Touchpad hin- und herwackeln */
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
 }
 
 * {
@@ -81,13 +88,16 @@ a:hover {
 
 /* Glas-Kachel, auch für Teile innerhalb von Widgets */
 .glass {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--glass-sheen), var(--glass);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -1px 0 rgba(120, 170, 255, 0.05),
+    0 12px 32px rgba(0, 8, 30, 0.35);
   /* Nur ohne Präfix: der Build ergänzt -webkit- für Safari. Mit beiden Zeilen blieb nach dem
      Build nur die -webkit-Version übrig, und Chrome/Firefox zeigten gar keine Unschärfe. */
-  backdrop-filter: blur(14px);
+  backdrop-filter: blur(18px) saturate(140%);
 }
 
 .label {
@@ -102,7 +112,7 @@ a:hover {
 /* ---------- Seitenrahmen: Seitenleiste + Inhalt ---------- */
 
 .app {
-  max-width: 1600px;
+  max-width: 1500px;
   margin: 0 auto;
   padding: var(--gap);
   display: flex;
@@ -112,7 +122,7 @@ a:hover {
 }
 
 .app-main {
-  flex: 999 1 560px;
+  flex: 999 1 520px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -129,14 +139,14 @@ a:hover {
 
 .app-header h1 {
   margin: 0;
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
 }
 
 .app-subtitle {
-  margin: 4px 0 0;
-  font-size: 14px;
+  margin: 2px 0 0;
+  font-size: 13px;
   color: var(--text-muted);
 }
 
@@ -224,7 +234,7 @@ a:hover {
 }
 
 .widget-header {
-  padding: 18px 20px 0;
+  padding: 14px 16px 0;
   font-size: 11px;
   font-weight: 600;
   line-height: 1.2;
@@ -282,13 +292,28 @@ a:hover {
 .widget-body {
   flex: 1;
   min-height: 0;
-  padding: 12px 20px 18px;
+  padding: 10px 16px 14px;
   /* Widgets können per @container auf ihre eigene Breite reagieren */
   container-type: inline-size;
 }
 
 .widget.is-frameless .widget-body {
   padding: 0;
+}
+
+.widget.is-headless .widget-body {
+  padding: 16px;
+}
+
+/* "fill": true an einer Seite (z. B. Kalender): das eine Widget füllt die Fensterhöhe */
+.dashboard-grid.is-fill {
+  display: flex;
+  flex-direction: column;
+  min-height: max(480px, calc(100svh - 2 * var(--gap) - 62px));
+}
+
+.dashboard-grid.is-fill .widget {
+  flex: 1;
 }
 
 /* Schmale Bildschirme (Handy, kleines Pi-Display): Widgets untereinander */

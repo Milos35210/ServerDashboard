@@ -1,8 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api.js'
 import { useOnChanged } from '../../lib/changes.js'
-import Icon from '../../components/icons.jsx'
-import FullCalendar from './FullCalendar.jsx'
 import { addDays, isoDate, isoDateTime, parseDate, timeLabel } from './dates.js'
 
 const REFRESH_MS = 5 * 60 * 1000
@@ -17,8 +15,8 @@ function whenLabel(event, today) {
   return `${name} · ${event.all_day ? 'ganztägig' : timeLabel(event)}`
 }
 
-/** Die nächsten Termine als Liste, plus Knopf für die Monatsansicht */
-export default function Agenda({ limit = 5 }) {
+/** Die nächsten Termine als Liste. link: wohin ein Klick auf einen Termin führt (z. B. #/kalender) */
+export default function Agenda({ limit = 5, link }) {
   const [events, setEvents] = useState([])
   const [error, setError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
@@ -28,7 +26,6 @@ export default function Agenda({ limit = 5 }) {
     useCallback(() => setReloadKey((k) => k + 1), []),
   )
   const [now, setNow] = useState(() => new Date())
-  const dialog = useRef(null)
 
   useEffect(() => {
     const id = setInterval(() => {
@@ -61,16 +58,8 @@ export default function Agenda({ limit = 5 }) {
       .slice(0, limit)
   }, [events, now, today, limit])
 
-  function close() {
-    dialog.current?.close()
-  }
-
   return (
     <div className="agenda">
-      <button type="button" className="agenda-open" onClick={() => dialog.current?.showModal()}>
-        Monat öffnen
-      </button>
-
       <div className="agenda-scroll">
         {error && <div className="error-text">Kalender nicht erreichbar ({error})</div>}
         {!error && upcoming.length === 0 && <p className="muted">Keine Termine in Sicht.</p>}
@@ -79,8 +68,8 @@ export default function Agenda({ limit = 5 }) {
           {upcoming.map((ev, i) => {
             const start = parseDate(ev.start)
             const color = COLORS[i % COLORS.length]
-            return (
-              <li key={ev.id} className="agenda-item">
+            const content = (
+              <>
                 <div className="agenda-date">
                   <span className="agenda-weekday">{weekday.format(start).replace('.', '')}</span>
                   <span className="agenda-day">{start.getDate()}</span>
@@ -93,26 +82,22 @@ export default function Agenda({ limit = 5 }) {
                     {ev.location && ` · ${ev.location}`}
                   </div>
                 </div>
+              </>
+            )
+            return (
+              <li key={ev.id}>
+                {link ? (
+                  <a className="agenda-item is-link" href={link}>
+                    {content}
+                  </a>
+                ) : (
+                  <div className="agenda-item">{content}</div>
+                )}
               </li>
             )
           })}
         </ul>
       </div>
-
-      <dialog
-        ref={dialog}
-        className="cal-dialog glass"
-        aria-label="Kalender"
-        onClose={() => setReloadKey((k) => k + 1)}
-      >
-        <div className="cal-dialog-head">
-          <span className="label">Kalender</span>
-          <button type="button" className="icon-btn" onClick={close} aria-label="Schließen">
-            <Icon name="close" />
-          </button>
-        </div>
-        <FullCalendar />
-      </dialog>
     </div>
   )
 }

@@ -15,7 +15,12 @@ function EventItem({ event, onDelete, showDate = false }) {
       </div>
       {onDelete &&
         (confirming ? (
-          <button className="btn-danger" onClick={() => onDelete(event.id)} onBlur={() => setConfirming(false)} autoFocus>
+          <button
+            className="btn-danger"
+            onClick={() => onDelete(event.id)}
+            onBlur={() => setConfirming(false)}
+            autoFocus
+          >
             Löschen
           </button>
         ) : (
@@ -68,7 +73,14 @@ function EventForm({ day, onCreate }) {
       />
       {!allDay && (
         <div className="cal-form-row">
-          <input className="input" type="time" value={start} onChange={(e) => setStart(e.target.value)} aria-label="Beginn" required />
+          <input
+            className="input"
+            type="time"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            aria-label="Beginn"
+            required
+          />
           <span className="muted">bis</span>
           <input className="input" type="time" value={end} onChange={(e) => setEnd(e.target.value)} aria-label="Ende" />
         </div>

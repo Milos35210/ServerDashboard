@@ -8,7 +8,7 @@
 }
 
 .temp-value {
-  font: 600 32px/1.1 var(--display);
+  font: 600 28px/1.1 var(--display);
   color: var(--text-h);
   font-variant-numeric: tabular-nums;
 }

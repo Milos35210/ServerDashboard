@@ -3,9 +3,27 @@ def test_health(client):
 
 
 def test_dashboard_config(client):
+    from core.config import config_widgets
+
     config = client.get("/api/dashboard").json()
-    types = [w["type"] for w in config["widgets"]]
+    widgets = config_widgets(config)
+    types = [w["type"] for w in widgets]
     assert "clock" in types and "calendar" in types
+    ids = [w["id"] for w in widgets]
+    assert len(ids) == len(set(ids)), "Widget-IDs müssen über alle Seiten eindeutig sein"
+    if config.get("pages"):
+        page_ids = [p["id"] for p in config["pages"]]
+        assert len(page_ids) == len(set(page_ids))
+
+
+def test_config_widgets_old_format():
+    from core.config import config_widgets
+
+    assert config_widgets({"widgets": [{"id": "a"}]}) == [{"id": "a"}]
+    assert config_widgets({"pages": [{"widgets": [{"id": "a"}]}, {"widgets": [{"id": "b"}]}]}) == [
+        {"id": "a"},
+        {"id": "b"},
+    ]
 
 
 def test_calendar_crud(client):
@@ -128,14 +146,14 @@ def test_every_configured_widget_has_frontend():
     "Unbekannter Widget-Typ"."""
     import re
 
-    from core.config import BASE_DIR, load_dashboard_config
+    from core.config import BASE_DIR, config_widgets, load_dashboard_config
 
     frontend_types = {
         m.group(1)
         for f in (BASE_DIR / "frontend" / "src" / "widgets").glob("*/index.js")
         if (m := re.search(r"type:\s*['\"]([\w-]+)['\"]", f.read_text(encoding="utf-8")))
     }
-    configured = {w["type"] for w in load_dashboard_config()["widgets"]}
+    configured = {w["type"] for w in config_widgets(load_dashboard_config())}
     assert configured <= frontend_types, f"ohne Frontend: {configured - frontend_types}"
 
 

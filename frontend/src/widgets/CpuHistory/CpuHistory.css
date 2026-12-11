@@ -6,9 +6,23 @@
 }
 
 .cpuh-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   font-size: 13px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.cpuh-now {
+  font: 600 26px/1 var(--display);
+  color: var(--text-h);
+}
+
+.cpuh-unit {
+  margin-left: 3px;
+  font-size: 14px;
+  color: var(--text-muted);
 }
 
 .cpuh-chart {

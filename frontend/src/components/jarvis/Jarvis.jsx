@@ -1,11 +1,12 @@
-// JARVIS: Knopf oben rechts im Dashboard und Vollbild mit Weltall und neuronaler Kugel.
+// JARVIS: Vollbild mit Weltall und neuronaler Kugel, plus Knöpfe zum Öffnen (JarvisButton).
 // Sprechen (Aufnahme geht als Audio ans Backend, Gemini versteht sie) oder tippen.
 // Die Antwort wird angezeigt und vorgelesen, Aktionen (z. B. Termin anlegen) als Chips.
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { api } from '../../api.js'
 import { notifyChanged } from '../../lib/changes.js'
 import Icon from '../icons.jsx'
+import { JARVIS_OPEN_EVENT } from './events.js'
 import { createOrb } from './orb.js'
 import { createSpace } from './space.js'
 import { blobToBase64, canSpeak, micAvailable, speak, startRecording, stopSpeaking } from './recorder.js'
@@ -63,7 +64,6 @@ export default function Jarvis({ title, onOpenChange }) {
   const [turns, setTurns] = useState(0)
 
   const dialog = useRef(null)
-  const trigger = useRef(null)
   const orbCanvas = useRef(null)
   const spaceCanvas = useRef(null)
   const orb = useRef(null)
@@ -83,19 +83,6 @@ export default function Jarvis({ title, onOpenChange }) {
       .get('/ai/status')
       .then(setStatus)
       .catch(() => setStatus({ enabled: false, unreachable: true }))
-  }, [])
-
-  // Strg+K (Mac: Cmd+K) öffnet und schließt
-  useEffect(() => {
-    function onKey(e) {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        if (dialog.current?.open) dialog.current.close()
-        else trigger.current?.click()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   // Vollbild zeigen, Kugel und Weltall nur solange es offen ist
@@ -258,6 +245,27 @@ export default function Jarvis({ title, onOpenChange }) {
     setPhase('idle')
   }
 
+  // Knöpfe schicken ein Ereignis, Strg+K (Mac: Cmd+K) öffnet und schließt
+  const onOpenRequest = useEffectEvent(() => {
+    if (!dialog.current?.open) openPanel()
+  })
+  useEffect(() => {
+    const onOpen = () => onOpenRequest()
+    function onKey(e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        if (dialog.current?.open) dialog.current.close()
+        else onOpenRequest()
+      }
+    }
+    window.addEventListener(JARVIS_OPEN_EVENT, onOpen)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener(JARVIS_OPEN_EVENT, onOpen)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
   const heading = phase === 'answer' ? null : TITLES[phase]
   const hasConversation = Boolean(heard || answer || turns)
   const setupNote = !status
@@ -276,25 +284,6 @@ export default function Jarvis({ title, onOpenChange }) {
 
   return (
     <>
-      <button
-        ref={trigger}
-        type="button"
-        className={`jarvis-trigger theme-${theme}`}
-        onClick={openPanel}
-        aria-haspopup="dialog"
-        aria-keyshortcuts="Control+K"
-      >
-        <span className="jarvis-mini" aria-hidden="true">
-          <span className="jarvis-mini-ring" />
-          <span className="jarvis-mini-ring is-inner" />
-          <span className="jarvis-mini-core" />
-        </span>
-        <span className="jarvis-trigger-text">
-          <span className="jarvis-trigger-title">Frag {name}</span>
-          <span className="jarvis-trigger-sub">{mic ? 'sprechen oder tippen' : 'tippen'} · Strg+K</span>
-        </span>
-      </button>
-
       <dialog ref={dialog} className={`jarvis theme-${theme}`} aria-label={name} onClose={handleClose}>
         {open && (
           <div className={`jarvis-stage is-${phase}`}>

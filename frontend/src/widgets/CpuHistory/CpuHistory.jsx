@@ -1,5 +1,5 @@
 import { AreaChart } from '../../components/charts.jsx'
-import { number, useSystemHistory } from '../../lib/useServer.js'
+import { number, useSystemHistory, useSystemStats } from '../../lib/useServer.js'
 import './CpuHistory.css'
 
 // CPU-Auslastung der letzten Stunde als Leuchtkurve. Die Werte sammelt das Backend
@@ -8,6 +8,8 @@ import './CpuHistory.css'
 export default function CpuHistory({ settings = {} }) {
   const { minutes = 60 } = settings
   const { data, error } = useSystemHistory()
+  const { data: stats } = useSystemStats()
+  const nowCpu = stats?.cpu.percent
   const all = data?.points || []
   // Rechter Rand = jüngster Messpunkt (kommt alle 10 Sekunden neu)
   const end = all.length ? all[all.length - 1].t : 0
@@ -34,7 +36,15 @@ export default function CpuHistory({ settings = {} }) {
   return (
     <div className="cpuh">
       <div className="cpuh-summary">
-        Ø {number.format(Math.round(avg))} % · Spitze {number.format(Math.round(peak))} %
+        {nowCpu != null && (
+          <span className="cpuh-now">
+            {number.format(Math.round(nowCpu))}
+            <span className="cpuh-unit">%</span>
+          </span>
+        )}
+        <span>
+          Ø {number.format(Math.round(avg))} % · Spitze {number.format(Math.round(peak))} %
+        </span>
       </div>
       <div
         className="cpuh-chart"

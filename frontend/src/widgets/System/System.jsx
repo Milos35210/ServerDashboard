@@ -40,8 +40,11 @@ function Meter({ label, percent, detail, warnAt = 90 }) {
   )
 }
 
-// Werte kommen alle 3 Sekunden über das gemeinsame Abo (lib/useServer.js)
-export default function System() {
+// Werte kommen alle 3 Sekunden über das gemeinsame Abo (lib/useServer.js).
+// "cpu": false lässt CPU und Temperatur weg, wenn die schon woanders auf der Seite stehen
+// (z. B. Server-Seite mit CPU-Verlauf und Temperatur-Ring). Kerne und Last stehen dann oben.
+export default function System({ settings = {} }) {
+  const { cpu: showCpu = true } = settings
   const { data: stats, error } = useSystemStats()
 
   if (!stats) {
@@ -65,10 +68,13 @@ export default function System() {
     <div className="sysinfo">
       <div className="sys-host">
         <span className="sys-hostname">{stats.hostname}</span>
-        <span className="muted">läuft seit {uptime(stats.uptime_seconds)}</span>
+        <span className="muted">
+          läuft seit {uptime(stats.uptime_seconds)}
+          {!showCpu && ` · ${cpu.cores} Kerne · Last ${cpu.load.map((l) => decimal.format(l)).join(' / ')}`}
+        </span>
       </div>
 
-      <Meter label="CPU" percent={cpu.percent} detail={cpuDetail} />
+      {showCpu && <Meter label="CPU" percent={cpu.percent} detail={cpuDetail} />}
       <Meter
         label="RAM"
         percent={memory.percent}

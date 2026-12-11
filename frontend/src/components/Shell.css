@@ -1,11 +1,11 @@
 /* ---------- Seitenleiste ---------- */
 
 .sidebar {
-  flex: 0 0 228px;
-  padding: 20px 14px;
+  flex: 0 0 204px;
+  padding: 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 18px;
   position: sticky;
   top: var(--gap);
 }
@@ -18,7 +18,7 @@
 }
 
 .brand-title {
-  font: 600 16px/1.2 var(--display);
+  font: 600 15px/1.2 var(--display);
   color: var(--text-h);
 }
 
@@ -30,8 +30,8 @@
 /* Kleine leuchtende Kugel als Logo */
 .brand-orb {
   position: relative;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   flex: none;
 }
 
@@ -46,7 +46,7 @@
 
 .brand-core {
   position: absolute;
-  inset: 11px;
+  inset: 10px;
   border-radius: 50%;
   background: #bff6ff;
   box-shadow: 0 0 14px var(--accent);
@@ -67,10 +67,10 @@
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 42px;
-  padding: 0 12px;
-  border-radius: 12px;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
   color: #a9b9dc;
   text-decoration: none;
   font-size: 14px;
@@ -90,6 +90,19 @@
 
 .icon {
   flex: none;
+}
+
+.nav-sep {
+  height: 1px;
+  margin: 6px 10px;
+  background: rgba(150, 190, 255, 0.12);
+}
+
+.nav-ext {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  opacity: 0.7;
 }
 
 .services {
@@ -129,6 +142,10 @@
   .nav {
     flex-direction: row;
     flex-wrap: wrap;
+  }
+
+  .nav-sep {
+    display: none;
   }
 
   .services {
