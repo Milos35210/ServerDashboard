@@ -102,3 +102,38 @@ def test_system_action(client):
     r = client.post("/api/actions/system/get_stats", json={})
     assert r.status_code == 200
     assert r.json()["result"]["memory"]["total"] > 0
+
+
+def test_frontend_cache_headers(tmp_path):
+    """index.html immer frisch holen, gehashte Assets dürfen im Cache bleiben."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from main import FrontendFiles
+
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>x</title>")
+    (tmp_path / "assets" / "index-abc123.js").write_text("console.log(1)")
+    app = FastAPI()
+    app.mount("/", FrontendFiles(directory=tmp_path, html=True))
+
+    with TestClient(app) as c:
+        assert c.get("/").headers["cache-control"] == "no-cache"
+        assert c.get("/index.html").headers["cache-control"] == "no-cache"
+        assert "immutable" in c.get("/assets/index-abc123.js").headers["cache-control"]
+
+
+def test_every_configured_widget_has_frontend():
+    """Jeder "type" in config/dashboard.json braucht ein Frontend-Widget, sonst steht dort
+    "Unbekannter Widget-Typ"."""
+    import re
+
+    from core.config import BASE_DIR, load_dashboard_config
+
+    frontend_types = {
+        m.group(1)
+        for f in (BASE_DIR / "frontend" / "src" / "widgets").glob("*/index.js")
+        if (m := re.search(r"type:\s*['\"]([\w-]+)['\"]", f.read_text(encoding="utf-8")))
+    }
+    configured = {w["type"] for w in load_dashboard_config()["widgets"]}
+    assert configured <= frontend_types, f"ohne Frontend: {configured - frontend_types}"

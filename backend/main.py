@@ -80,9 +80,26 @@ for _widget in WIDGETS.values():
         app.include_router(_widget.router, prefix=f"/api/widgets/{_widget.id}", tags=[_widget.title])
 
 
+class FrontendFiles(StaticFiles):
+    """Liefert frontend/dist aus und sagt dem Browser, was er wie lange behalten darf.
+
+    index.html muss der Browser bei jedem Aufruf kurz nachfragen (no-cache), sonst zeigt er
+    nach einem Update noch das alte Frontend, das neue Widgets nicht kennt. Die Dateien unter
+    assets/ tragen einen Hash im Namen und ändern sich nie, die dürfen ewig im Cache bleiben.
+    """
+
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        if path.startswith("assets/"):
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 # Das gebaute Frontend ausliefern. Muss als Letztes kommen, damit /api/... vorgeht.
 if FRONTEND_DIST.is_dir():
-    app.mount("/", StaticFiles(directory=FRONTEND_DIST, html=True), name="frontend")
+    app.mount("/", FrontendFiles(directory=FRONTEND_DIST, html=True), name="frontend")
 else:
     log.warning("Kein gebautes Frontend unter %s. Erst `npm run build` im Ordner frontend/ ausführen.", FRONTEND_DIST)
 

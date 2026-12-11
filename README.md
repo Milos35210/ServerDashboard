@@ -79,7 +79,10 @@ cd ~/ServerDashboard
 ./deploy/update.sh                  # holt Neues von GitHub, baut und startet neu
 ```
 
-Ist nichts Neues da, passiert nichts. Dasselbe läuft außerdem **jeden Tag um 4 Uhr**
+Ist nichts Neues da, passiert nichts. Ein `git pull` allein reicht nicht: Die Widget-Liste
+liest das Backend sofort neu, das Frontend wird aber erst durch `install.sh` gebaut. Wurde der
+Code schon gepullt, aber nie eingespielt (oder ist der Build abgebrochen), merkt `update.sh`
+das und holt den Build nach. Dasselbe läuft außerdem **jeden Tag um 4 Uhr**
 automatisch über den systemd-Timer `dashboard-update.timer`, den `install.sh` einrichtet.
 War der Pi um 4 Uhr aus, holt er es nach dem Einschalten nach.
 
