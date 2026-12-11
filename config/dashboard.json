@@ -11,45 +11,76 @@
     { "title": "Pi-hole", "check": "https://pihole.milos-server.de/admin/" },
     { "title": "Caddy", "check": "https://dashboard.milos-server.de" }
   ],
-  "widgets": [
+  "pages": [
     {
-      "id": "kpis",
-      "type": "system-kpis",
-      "x": 1, "y": 1, "w": 12, "h": 2,
-      "frame": false
+      "id": "uebersicht",
+      "title": "Übersicht",
+      "icon": "grid",
+      "widgets": [
+        {
+          "id": "kpis",
+          "type": "system-kpis",
+          "x": 1, "y": 1, "w": 12, "h": 2,
+          "frame": false,
+          "settings": { "link": "#/server" }
+        },
+        {
+          "id": "clock",
+          "type": "clock",
+          "x": 1, "y": 3, "w": 5, "h": 5,
+          "settings": { "showSeconds": true, "showDate": true }
+        },
+        {
+          "id": "next",
+          "type": "calendar",
+          "title": "Als Nächstes",
+          "x": 6, "y": 3, "w": 7, "h": 5,
+          "settings": { "view": "agenda", "limit": 5, "link": "#/kalender" }
+        }
+      ]
     },
     {
-      "id": "clock",
-      "type": "clock",
-      "x": 1, "y": 3, "w": 4, "h": 3,
-      "settings": { "showSeconds": true, "showDate": true }
+      "id": "kalender",
+      "title": "Kalender",
+      "icon": "calendar",
+      "fill": true,
+      "jarvis": true,
+      "widgets": [
+        {
+          "id": "calendar",
+          "type": "calendar",
+          "x": 1, "y": 1, "w": 12, "h": 9,
+          "header": false
+        }
+      ]
     },
     {
-      "id": "cpu",
-      "type": "cpu-history",
-      "title": "CPU-Auslastung · letzte Stunde",
-      "x": 5, "y": 3, "w": 8, "h": 3,
-      "settings": { "minutes": 60 }
-    },
-    {
-      "id": "calendar",
-      "type": "calendar",
-      "title": "Kalender · als Nächstes",
-      "x": 1, "y": 6, "w": 5, "h": 4,
-      "settings": { "view": "agenda" }
-    },
-    {
-      "id": "temperature",
-      "type": "temperature",
-      "title": "CPU-Temperatur",
-      "x": 6, "y": 6, "w": 3, "h": 4,
-      "settings": { "warnAt": 75 }
-    },
-    {
-      "id": "system",
-      "type": "system",
-      "x": 9, "y": 6, "w": 4, "h": 4,
-      "settings": {}
+      "id": "server",
+      "title": "Server",
+      "icon": "server",
+      "widgets": [
+        {
+          "id": "cpu",
+          "type": "cpu-history",
+          "title": "CPU-Auslastung · letzte Stunde",
+          "x": 1, "y": 1, "w": 8, "h": 5,
+          "settings": { "minutes": 60 }
+        },
+        {
+          "id": "temperature",
+          "type": "temperature",
+          "title": "CPU-Temperatur",
+          "x": 9, "y": 1, "w": 4, "h": 5,
+          "settings": { "warnAt": 75 }
+        },
+        {
+          "id": "system",
+          "type": "system",
+          "title": "System",
+          "x": 1, "y": 6, "w": 12, "h": 3,
+          "settings": { "cpu": false }
+        }
+      ]
     }
   ]
 }

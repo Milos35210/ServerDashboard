@@ -19,10 +19,13 @@ export default function Clock({ settings = {} }) {
   useEffect(() => {
     // Auf die nächste volle Sekunde ausrichten, damit die Anzeige nicht "springt"
     let interval
-    const timeout = setTimeout(() => {
-      setNow(new Date())
-      interval = setInterval(() => setNow(new Date()), 1000)
-    }, 1000 - (Date.now() % 1000))
+    const timeout = setTimeout(
+      () => {
+        setNow(new Date())
+        interval = setInterval(() => setNow(new Date()), 1000)
+      },
+      1000 - (Date.now() % 1000),
+    )
     return () => {
       clearTimeout(timeout)
       clearInterval(interval)

@@ -6,6 +6,4 @@
 
 const modules = import.meta.glob('./*/index.js', { eager: true })
 
-export const widgetTypes = Object.fromEntries(
-  Object.values(modules).map((m) => [m.default.type, m.default]),
-)
+export const widgetTypes = Object.fromEntries(Object.values(modules).map((m) => [m.default.type, m.default]))

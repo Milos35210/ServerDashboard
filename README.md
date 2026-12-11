@@ -170,9 +170,27 @@ sudo reboot
 
 ## Layout anpassen
 
-`config/dashboard.json` legt fest, welche Widgets wo stehen. Das Raster hat 12 Spalten,
-eine Zeile ist 80 px hoch. `x`/`y` sind Spalte/Zeile (ab 1), `w`/`h` Breite/Höhe in Feldern.
-Lässt du `y` weg, rutscht das Widget automatisch in die nächste freie Zeile.
+`config/dashboard.json` legt fest, welche Seiten es gibt und welche Widgets wo stehen.
+Jede Seite unter `pages` bekommt einen Reiter in der Seitenleiste, die erste ist die
+Startseite. Die Adresse zeigt die Seite (`#/kalender`, `#/server`), Zurück-Knopf und
+Lesezeichen funktionieren also.
+
+```json
+"pages": [
+  { "id": "uebersicht", "title": "Übersicht", "icon": "grid", "widgets": [ ... ] },
+  { "id": "kalender", "title": "Kalender", "icon": "calendar", "fill": true, "jarvis": true,
+    "widgets": [ ... ] }
+]
+```
+
+- `fill`: Das (eine) Widget der Seite füllt die ganze Fensterhöhe, gut für den Kalender.
+- `jarvis`: Der JARVIS-Knopf steht auf dieser Seite zusätzlich oben rechts.
+- Alte Configs mit nur `"widgets": [...]` statt `pages` gehen weiter, das ist dann eine
+  einzige Seite „Übersicht“.
+
+Pro Seite hat das Raster 12 Spalten, eine Zeile ist 56 px hoch. `x`/`y` sind Spalte/Zeile
+(ab 1), `w`/`h` Breite/Höhe in Feldern. Lässt du `y` weg, rutscht das Widget automatisch in
+die nächste freie Zeile. Widget-IDs müssen über alle Seiten eindeutig sein.
 Änderungen gelten nach einem Neuladen im Browser, ohne Neustart.
 
 ```json
@@ -188,8 +206,8 @@ Mit `"collapsible": true` wird ein Widget aufklappbar: Zugeklappt ist es nur ein
 Der Browser merkt sich, ob es offen ist.
 
 Mit `"frame": false` zeichnet ein Widget keine eigene Kachel und keine Überschrift. Das nutzt
-die Kennzahlen-Leiste oben, die selbst vier Kacheln mitbringt. `"title"` überschreibt die
-Überschrift eines Widgets.
+die Kennzahlen-Leiste oben, die selbst vier Kacheln mitbringt. `"header": false` behält die
+Kachel und lässt nur die Überschrift weg. `"title"` überschreibt die Überschrift eines Widgets.
 
 ### Seitenleiste, Begrüßung und Dienste
 
@@ -220,10 +238,13 @@ gemeinsam (alle 3 Sekunden, nicht wenn der Tab im Hintergrund ist):
 
 | Widget (`type`) | Zeigt |
 |---|---|
-| `system-kpis` | Leiste mit CPU, RAM, Temperatur, Speicher und kleinen Verlaufslinien (10 Min.) |
-| `cpu-history` | CPU-Auslastung als Kurve, `settings.minutes` (höchstens 60) |
+| `system-kpis` | Leiste mit CPU, RAM, Temperatur, Speicher und kleinen Verlaufslinien (10 Min.), `settings.link` macht die Kacheln zu Links (z. B. `#/server`) |
+| `cpu-history` | CPU-Auslastung jetzt und als Kurve, `settings.minutes` (höchstens 60) |
 | `temperature` | CPU-Temperatur als Ring, `settings.warnAt` (Standard 75 °C) |
-| `system` | Hostname, Laufzeit, Last, RAM und alle Laufwerke im Detail |
+| `system` | Hostname, Laufzeit, Last, RAM und alle Laufwerke im Detail. `settings.cpu: false` lässt CPU und Temperatur weg, wenn die schon auf der Seite stehen |
+
+Damit nichts doppelt steht: Die Übersicht zeigt nur die Kennzahlen-Leiste, die Server-Seite
+Verlauf, Temperatur-Ring und `system` ohne CPU.
 
 Das Backend misst die CPU alle 2 Sekunden und legt alle 10 Sekunden einen Punkt im Verlauf ab,
 eine Stunde lang und nur im Arbeitsspeicher. Nach einem Neustart des Dienstes füllt sich die
@@ -234,10 +255,10 @@ für die KI als Aktionen `system/get_stats` und `system/get_history`.
 
 ### Kalender
 
-Mit `"settings": { "view": "agenda" }` zeigt der Kalender nur die nächsten Termine
-(`"limit"`, Standard 5). „Monat öffnen“ zeigt dann die ganze Monatsansicht in einem Fenster,
-dort kannst du Termine eintragen und löschen. Ohne `view` steht die Monatsansicht direkt im
-Dashboard.
+Ohne `settings` zeigt der Kalender die Monatsansicht, dort trägst du Termine ein und löschst
+sie (auf der Seite „Kalender“). Mit `"settings": { "view": "agenda" }` zeigt er nur die
+nächsten Termine (`"limit"`, Standard 5), mit `"link": "#/kalender"` führt ein Klick auf
+einen Termin zur Kalender-Seite.
 
 ## Neues Widget bauen
 
@@ -291,7 +312,8 @@ Die komplette API-Dokumentation gibt es unter `http://<pi-name>:8000/docs`.
 
 ## KI-Assistent JARVIS
 
-Oben rechts im Dashboard sitzt der Knopf **„Frag JARVIS“** (oder `Strg+K`). Er öffnet eine
+Links in der Seitenleiste sitzt der Knopf **„Frag JARVIS“** (oder `Strg+K`, auf der
+Kalender-Seite zusätzlich oben rechts). Er öffnet eine
 Vollbild-Ansicht mit neuronaler Kugel. Man spricht oder tippt, z. B.:
 
 - „Trag morgen um 15 Uhr Friseur ein“

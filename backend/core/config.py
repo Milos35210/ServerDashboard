@@ -27,3 +27,10 @@ def load_dashboard_config() -> dict:
     """
     with CONFIG_FILE.open(encoding="utf-8") as f:
         return json.load(f)
+
+
+def config_widgets(config: dict) -> list[dict]:
+    """Alle Widgets aus der Config, egal ob auf Seiten ("pages") verteilt oder alt als "widgets"."""
+    if config.get("pages"):
+        return [w for page in config["pages"] for w in page.get("widgets", [])]
+    return config.get("widgets", [])

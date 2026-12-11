@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
+import { pageHref, useRoute } from '../lib/route.js'
 import { useServices } from '../lib/useServer.js'
 import { widgetTypes } from '../widgets/registry.js'
 import Sidebar from './Sidebar.jsx'
 import SpaceBackground from './SpaceBackground.jsx'
 import WidgetFrame from './WidgetFrame.jsx'
 import Jarvis from './jarvis/Jarvis.jsx'
+import JarvisButton from './jarvis/JarvisButton.jsx'
 import './Shell.css'
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -34,12 +36,19 @@ function serviceSummary(services) {
   return `${down.map((s) => s.title).join(', ')} nicht erreichbar`
 }
 
+/** Seiten aus der Config. Alte Configs mit nur "widgets" werden zu einer Seite "Übersicht". */
+function pagesOf(config) {
+  if (Array.isArray(config.pages) && config.pages.length) return config.pages
+  return [{ id: 'uebersicht', title: 'Übersicht', icon: 'grid', widgets: config.widgets || [] }]
+}
+
 export default function Dashboard() {
   const [config, setConfig] = useState(null)
   const [error, setError] = useState(null)
   const [jarvisOpen, setJarvisOpen] = useState(false)
   const now = useMinute()
   const { data: services } = useServices()
+  const route = useRoute()
 
   useEffect(() => {
     api
@@ -50,6 +59,11 @@ export default function Dashboard() {
       })
       .catch((err) => setError(err.message))
   }, [])
+
+  // Neue Seite: nach oben scrollen
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route])
 
   if (error) {
     return (
@@ -65,28 +79,48 @@ export default function Dashboard() {
     return <div className="state-message muted">Lade Dashboard …</div>
   }
 
+  const pages = pagesOf(config)
+  const pageIndex = Math.max(
+    0,
+    pages.findIndex((p) => p.id === route),
+  )
+  const page = pages[pageIndex]
+  const assistant = config.assistant || {}
   const summary = serviceSummary(services)
-  const hello = config.name ? `${greeting(now.getHours())}, ${config.name}` : greeting(now.getHours())
+  const date = dateFormat.format(now)
+  const heading =
+    pageIndex === 0
+      ? config.name
+        ? `${greeting(now.getHours())}, ${config.name}`
+        : greeting(now.getHours())
+      : page.title
 
   return (
     <>
       {/* Hinter JARVIS ist das Dashboard verdeckt, dann muss der Himmel hier nicht weiterlaufen */}
       <SpaceBackground paused={jarvisOpen} />
       <div className="app" id="top">
-        <Sidebar title={config.title} links={config.links} widgets={config.widgets} />
+        <Sidebar
+          title={config.title}
+          links={config.links}
+          services={services}
+          nav={pages.map((p, i) => ({ id: p.id, title: p.title, icon: p.icon, href: pageHref(p.id, i) }))}
+          active={page.id}
+          assistant={assistant}
+        />
         <div className="app-main">
           <header className="app-header">
             <div>
-              <h1>{hello}</h1>
+              <h1>{heading}</h1>
               <p className="app-subtitle">
-                {dateFormat.format(now)}
+                {date}
                 {summary && ` · ${summary}`}
               </p>
             </div>
-            <Jarvis title={config.title} onOpenChange={setJarvisOpen} />
+            {page.jarvis && <JarvisButton name={assistant.name} theme={assistant.theme} />}
           </header>
-          <main className="dashboard-grid">
-            {config.widgets.map((item) => {
+          <main className={`dashboard-grid${page.fill ? ' is-fill' : ''}`} key={page.id}>
+            {page.widgets.map((item) => {
               const type = widgetTypes[item.type]
               const WidgetComponent = type?.component
               return (
@@ -102,6 +136,7 @@ export default function Dashboard() {
           </main>
         </div>
       </div>
+      <Jarvis title={config.title} onOpenChange={setJarvisOpen} />
     </>
   )
 }

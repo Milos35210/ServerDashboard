@@ -11,7 +11,7 @@
 .clock-time {
   font-family: var(--display);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(44px, 22cqi, 110px);
+  font-size: clamp(40px, 20cqi, 96px);
   font-weight: 600;
   line-height: 1;
   color: #f4f9ff;
