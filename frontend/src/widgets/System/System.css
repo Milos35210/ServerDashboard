@@ -16,7 +16,7 @@
 }
 
 .sys-hostname {
-  font-weight: 600;
+  font: 600 16px var(--display);
   color: var(--text-h);
 }
 
@@ -40,9 +40,9 @@
 }
 
 .sys-bar {
-  height: 6px;
-  border-radius: 3px;
-  background: var(--surface-3);
+  height: 5px;
+  border-radius: 4px;
+  background: rgba(120, 160, 255, 0.14);
   overflow: hidden;
 }
 
@@ -50,12 +50,14 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--accent);
+  background: linear-gradient(90deg, var(--accent-2), var(--accent));
+  box-shadow: 0 0 10px rgba(69, 224, 255, 0.6);
   transition: width 0.4s ease;
 }
 
 .sys-bar.is-high > span {
-  background: var(--danger);
+  background: linear-gradient(90deg, var(--warn), var(--danger));
+  box-shadow: 0 0 10px rgba(255, 107, 129, 0.6);
 }
 
 .sys-detail {

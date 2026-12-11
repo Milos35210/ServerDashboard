@@ -1,0 +1,92 @@
+.kpis {
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+@container (max-width: 760px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+.kpi {
+  min-width: 0;
+  container-type: inline-size;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kpi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kpi-note {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kpi-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.kpi-main .sparkline {
+  width: min(120px, 45%);
+  height: auto;
+  min-width: 0;
+}
+
+/* Schmale Kachel (Handy): Wert hat Vorrang, die kleine Linie fällt weg */
+@container (max-width: 210px) {
+  .kpi-main .sparkline {
+    display: none;
+  }
+}
+
+.kpi-value {
+  font: 600 34px/1 var(--display);
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kpi-unit {
+  font-size: 16px;
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.kpi-bar {
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(120, 160, 255, 0.14);
+  overflow: hidden;
+}
+
+.kpi-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent-2), var(--c));
+  box-shadow: 0 0 10px var(--c);
+  transition: width 0.4s ease;
+}
+
+.kpis-error {
+  grid-column: 1 / -1;
+}

@@ -16,8 +16,9 @@ ServerDashboard/
 │   └── tests/
 ├── frontend/                React + Vite
 │   └── src/
-│       ├── components/      Dashboard-Raster, Widget-Rahmen
-│       └── widgets/         Clock/, Calendar/, System/, registry.js
+│       ├── components/      Seitenleiste, Dashboard-Raster, Widget-Rahmen, Diagramme
+│       ├── lib/             Gemeinsame Abfragen (Serverwerte, Dienste)
+│       └── widgets/         Clock/, Calendar/, Kpis/, CpuHistory/, Temperature/, System/
 ├── config/dashboard.json    Welche Widgets wo angezeigt werden
 ├── deploy/                  install.sh, systemd-Dienst, Kiosk-Modus
 └── data/                    SQLite-Datenbank (wird automatisch angelegt, nicht im Git)
@@ -160,22 +161,59 @@ Reihenfolge aus der Datei.
 
 Mit `"collapsible": true` wird ein Widget aufklappbar: Zugeklappt ist es nur eine Leiste
 (eine Rasterzeile), ein Klick auf die Kopfzeile klappt es auf die volle Höhe `h` auf.
-Der Browser merkt sich, ob es offen ist. So sitzt die Server-Kachel unter der Uhr:
+Der Browser merkt sich, ob es offen ist.
+
+Mit `"frame": false` zeichnet ein Widget keine eigene Kachel und keine Überschrift. Das nutzt
+die Kennzahlen-Leiste oben, die selbst vier Kacheln mitbringt. `"title"` überschreibt die
+Überschrift eines Widgets.
+
+### Seitenleiste, Begrüßung und Dienste
+
+Ganz oben in `config/dashboard.json` stehen:
 
 ```json
-{ "id": "system", "type": "system", "x": 1, "y": 4, "w": 4, "h": 4,
-  "collapsible": true, "settings": { "refreshSeconds": 3 } }
+"title": "Milos-Server",
+"name": "Milos",
+"links": [
+  { "title": "Fotos (Immich)", "url": "https://foto.milos-server.de", "icon": "photo" }
+],
+"services": [
+  { "title": "Immich", "check": "https://foto.milos-server.de" }
+]
 ```
+
+- `title` steht oben in der Seitenleiste und im Browser-Tab, `name` in der Begrüßung.
+- `links` sind die Sprünge zu anderen Diensten in der Seitenleiste. Icons: `photo`, `shield`,
+  `server`, `calendar`, `grid`, `link`.
+- `services` prüft das Backend alle 30 Sekunden: Antwortet die Adresse unter `check`,
+  steht in der Seitenleiste „läuft“, sonst „nicht erreichbar“ (und das steht dann auch
+  oben unter der Begrüßung).
 
 ## Server-Werte
 
-Die Kachel „Server“ zeigt die Werte des Pi, auf dem das Backend läuft: CPU-Auslastung,
-CPU-Temperatur, Last, RAM, belegten und freien Speicherplatz (SD-Karte und angesteckte
-Platten, die Boot-Partition wird ausgelassen) und wie lange er schon läuft. Solange sie
-aufgeklappt ist, fragt sie alle `refreshSeconds` Sekunden neu ab. Ab 90 % wird ein Balken
-rot, ab 75 °C die Temperatur.
+Mehrere Widgets zeigen die Werte des Pi, auf dem das Backend läuft. Sie holen die Daten
+gemeinsam (alle 3 Sekunden, nicht wenn der Tab im Hintergrund ist):
 
-Die Rohdaten gibt es unter `/api/widgets/system/stats`, für die KI als Aktion `system/get_stats`.
+| Widget (`type`) | Zeigt |
+|---|---|
+| `system-kpis` | Leiste mit CPU, RAM, Temperatur, Speicher und kleinen Verlaufslinien (10 Min.) |
+| `cpu-history` | CPU-Auslastung als Kurve, `settings.minutes` (höchstens 60) |
+| `temperature` | CPU-Temperatur als Ring, `settings.warnAt` (Standard 75 °C) |
+| `system` | Hostname, Laufzeit, Last, RAM und alle Laufwerke im Detail |
+
+Das Backend misst die CPU alle 2 Sekunden und legt alle 10 Sekunden einen Punkt im Verlauf ab,
+eine Stunde lang und nur im Arbeitsspeicher. Nach einem Neustart des Dienstes füllt sich die
+Kurve also erst wieder. Ab 90 % wird ein Balken rot, ab 75 °C die Temperatur.
+
+Die Rohdaten gibt es unter `/api/widgets/system/stats` und `/api/widgets/system/history`,
+für die KI als Aktionen `system/get_stats` und `system/get_history`.
+
+### Kalender
+
+Mit `"settings": { "view": "agenda" }` zeigt der Kalender nur die nächsten Termine
+(`"limit"`, Standard 5). „Monat öffnen“ zeigt dann die ganze Monatsansicht in einem Fenster,
+dort kannst du Termine eintragen und löschen. Ohne `view` steht die Monatsansicht direkt im
+Dashboard.
 
 ## Neues Widget bauen
 

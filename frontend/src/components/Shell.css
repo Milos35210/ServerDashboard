@@ -1,0 +1,183 @@
+/* ---------- Seitenleiste ---------- */
+
+.sidebar {
+  flex: 0 0 228px;
+  padding: 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  position: sticky;
+  top: var(--gap);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px;
+}
+
+.brand-title {
+  font: 600 16px/1.2 var(--display);
+  color: var(--text-h);
+}
+
+.brand-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Kleine leuchtende Kugel als Logo */
+.brand-orb {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.brand-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed var(--accent);
+  opacity: 0.8;
+  animation: spin 10s linear infinite;
+}
+
+.brand-core {
+  position: absolute;
+  inset: 11px;
+  border-radius: 50%;
+  background: #bff6ff;
+  box-shadow: 0 0 14px var(--accent);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: #a9b9dc;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.nav-item:hover {
+  background: rgba(77, 124, 255, 0.12);
+  color: var(--text-h);
+}
+
+.nav-item.is-active {
+  background: rgba(77, 124, 255, 0.18);
+  color: var(--text-h);
+  box-shadow: inset 0 0 0 1px rgba(69, 224, 255, 0.25);
+}
+
+.icon {
+  flex: none;
+}
+
+.services {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 6px;
+}
+
+.service {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.service-name {
+  color: #d6e2fb;
+}
+
+.service-state {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    flex-basis: 100%;
+    position: static;
+    padding: 14px;
+    gap: 14px;
+  }
+
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .services {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .services .label {
+    width: 100%;
+  }
+
+  .service {
+    gap: 8px;
+  }
+}
+
+/* ---------- Diagramme ---------- */
+
+.area-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sparkline {
+  overflow: visible;
+  flex: none;
+}
+
+.gauge {
+  position: relative;
+  width: min(100%, 200px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+
+.gauge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gauge-center {
+  position: relative;
+  text-align: center;
+}
