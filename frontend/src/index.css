@@ -33,7 +33,12 @@
   font: 16px/1.45 var(--sans);
   color-scheme: dark;
   color: var(--text);
-  background: var(--bg);
+  /* Am Wurzelelement, nicht am body: sonst deckt der body den Weltall-Hintergrund zu */
+  background:
+    radial-gradient(1100px 650px at 80% -10%, rgba(60, 110, 255, 0.22), transparent 60%),
+    radial-gradient(800px 600px at -5% 105%, rgba(130, 90, 255, 0.14), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -44,11 +49,18 @@
 body {
   margin: 0;
   min-height: 100svh;
-  background:
-    radial-gradient(1100px 650px at 80% -10%, rgba(60, 110, 255, 0.22), transparent 60%),
-    radial-gradient(800px 600px at -5% 105%, rgba(130, 90, 255, 0.14), transparent 60%),
-    var(--bg);
-  background-attachment: fixed;
+}
+
+/* Weltall-Hintergrund (SpaceBackground.jsx), liegt hinter allem. Damit die Glas-Kacheln ihn
+   unscharf zeigen, darf kein Elternelement einen eigenen Stapel (z-index) bilden. */
+.space-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
 h1,
@@ -73,8 +85,9 @@ a:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
+  /* Nur ohne Präfix: der Build ergänzt -webkit- für Safari. Mit beiden Zeilen blieb nach dem
+     Build nur die -webkit-Version übrig, und Chrome/Firefox zeigten gar keine Unschärfe. */
   backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 .label {
