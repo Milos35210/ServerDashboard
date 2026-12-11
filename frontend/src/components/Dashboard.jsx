@@ -45,7 +45,10 @@ export default function Dashboard() {
               {WidgetComponent ? (
                 <WidgetComponent settings={item.settings || {}} widgetId={item.id} />
               ) : (
-                <div className="error-text">Unbekannter Widget-Typ „{item.type}“</div>
+                <div className="error-text">
+                  Unbekannter Widget-Typ „{item.type}“. Die Seite ist wohl älter als die
+                  Konfiguration: neu laden, sonst auf dem Pi ./deploy/update.sh ausführen.
+                </div>
               )}
             </WidgetFrame>
           )

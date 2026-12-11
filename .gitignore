@@ -26,3 +26,6 @@ build/
 # Laufzeitdaten des Dashboards (SQLite-Datenbank auf dem Pi)
 data/
 *.db
+
+# Welcher Commit auf dem Pi eingespielt ist (schreibt deploy/install.sh)
+.installed-commit

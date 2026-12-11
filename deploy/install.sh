@@ -70,11 +70,14 @@ node_ok() {
              process.exit(a>22 || (a===22&&b>=12) || (a===20&&b>=19) ? 0 : 1)'
 }
 
+frontend_built=0
 if node_ok; then
   step "Frontend bauen"
   (cd "$APP_DIR/frontend" && as_user npm ci --no-audit --no-fund && as_user npm run build)
+  frontend_built=1
 elif [ -f "$APP_DIR/frontend/dist/index.html" ]; then
   warn "Node.js fehlt oder ist zu alt, nutze das vorhandene frontend/dist."
+  warn "Neue Widgets fehlen darin, bis das Frontend neu gebaut ist (Node 22 installieren)."
 else
   warn "Node.js 22 fehlt (oder ist zu alt), das Frontend kann nicht gebaut werden."
   warn "Entweder Node 22 installieren:"
@@ -116,6 +119,14 @@ for _ in $(seq 1 20); do
 done
 
 if curl -fs "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; then
+  # Merken, welcher Commit jetzt wirklich eingespielt ist. update.sh vergleicht damit und
+  # holt den Build nach, falls der Code schon gepullt, aber nie installiert wurde.
+  if [ "$frontend_built" = 1 ]; then
+    rev="$(as_user git -C "$APP_DIR" rev-parse HEAD 2>/dev/null || true)"
+    if [ -n "$rev" ]; then
+      printf '%s\n' "$rev" | as_user tee "$APP_DIR/.installed-commit" >/dev/null || true
+    fi
+  fi
   step "Fertig! Das Dashboard läuft."
   echo "  Auf dem Pi:      http://localhost:$PORT"
   if command -v tailscale >/dev/null 2>&1 && tailscale ip -4 >/dev/null 2>&1; then
