@@ -32,5 +32,21 @@ class SystemStats(BaseModel):
     disks: list[DiskStats]
 
 
+class HistoryPoint(BaseModel):
+    t: int = Field(description="Zeitpunkt als Unix-Zeit in Sekunden")
+    cpu: float = Field(description="Durchschnittliche CPU-Auslastung in Prozent")
+    memory: float = Field(description="RAM-Belegung in Prozent")
+    temperature: float | None = Field(None, description="CPU-Temperatur in °C")
+
+
+class SystemHistory(BaseModel):
+    interval_seconds: int = Field(description="Abstand zwischen zwei Punkten")
+    points: list[HistoryPoint] = Field(description="Älteste zuerst")
+
+
+class HistoryParams(BaseModel):
+    minutes: int = Field(60, ge=1, le=60, description="Wie viele Minuten zurück (höchstens 60)")
+
+
 class NoParams(BaseModel):
     """Die Aktion braucht keine Parameter."""

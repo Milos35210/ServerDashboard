@@ -1,0 +1,21 @@
+.temp {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.temp-value {
+  font: 600 32px/1.1 var(--display);
+  color: var(--text-h);
+  font-variant-numeric: tabular-nums;
+}
+
+.temp-note,
+.temp-peak {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}

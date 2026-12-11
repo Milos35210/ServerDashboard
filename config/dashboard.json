@@ -1,23 +1,53 @@
 {
-  "title": "Home Dashboard",
+  "title": "Milos-Server",
+  "name": "Milos",
+  "links": [
+    { "title": "Fotos (Immich)", "url": "https://foto.milos-server.de", "icon": "photo" },
+    { "title": "Pi-hole", "url": "https://pihole.milos-server.de/admin/", "icon": "shield" }
+  ],
+  "services": [
+    { "title": "Immich", "check": "https://foto.milos-server.de" },
+    { "title": "Pi-hole", "check": "https://pihole.milos-server.de/admin/" },
+    { "title": "Caddy", "check": "https://dashboard.milos-server.de" }
+  ],
   "widgets": [
+    {
+      "id": "kpis",
+      "type": "system-kpis",
+      "x": 1, "y": 1, "w": 12, "h": 2,
+      "frame": false
+    },
     {
       "id": "clock",
       "type": "clock",
-      "x": 1, "y": 1, "w": 4, "h": 3,
+      "x": 1, "y": 3, "w": 4, "h": 3,
       "settings": { "showSeconds": true, "showDate": true }
     },
     {
-      "id": "system",
-      "type": "system",
-      "x": 1, "y": 4, "w": 4, "h": 4,
-      "collapsible": true,
-      "settings": { "refreshSeconds": 3 }
+      "id": "cpu",
+      "type": "cpu-history",
+      "title": "CPU-Auslastung · letzte Stunde",
+      "x": 5, "y": 3, "w": 8, "h": 3,
+      "settings": { "minutes": 60 }
     },
     {
       "id": "calendar",
       "type": "calendar",
-      "x": 5, "y": 1, "w": 8, "h": 6,
+      "title": "Kalender · als Nächstes",
+      "x": 1, "y": 6, "w": 5, "h": 4,
+      "settings": { "view": "agenda" }
+    },
+    {
+      "id": "temperature",
+      "type": "temperature",
+      "title": "CPU-Temperatur",
+      "x": 6, "y": 6, "w": 3, "h": 4,
+      "settings": { "warnAt": 75 }
+    },
+    {
+      "id": "system",
+      "type": "system",
+      "x": 9, "y": 6, "w": 4, "h": 4,
       "settings": {}
     }
   ]

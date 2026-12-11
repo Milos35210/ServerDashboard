@@ -1,14 +1,5 @@
-import { useEffect, useState } from 'react'
-import { api } from '../../api.js'
+import { decimal, gb, number, useSystemStats } from '../../lib/useServer.js'
 import './System.css'
-
-const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
-const decimal = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-// Wie `df -h`: 1 GB = 1024³ Bytes
-function gb(bytes) {
-  return `${number.format(bytes / 1024 ** 3)} GB`
-}
 
 function uptime(seconds) {
   const days = Math.floor(seconds / 86400)
@@ -29,7 +20,10 @@ function Meter({ label, percent, detail, warnAt = 90 }) {
     <div className="sys-meter">
       <div className="sys-meter-head">
         <span className="sys-label">{label}</span>
-        <span className="sys-value">{number.format(Math.round(percent))}{'\u202f'}%</span>
+        <span className="sys-value">
+          {number.format(Math.round(percent))}
+          {'\u202f'}%
+        </span>
       </div>
       <div
         className={`sys-bar${percent >= warnAt ? ' is-high' : ''}`}
@@ -46,33 +40,9 @@ function Meter({ label, percent, detail, warnAt = 90 }) {
   )
 }
 
-export default function System({ settings = {} }) {
-  const { refreshSeconds = 3 } = settings
-  const [stats, setStats] = useState(null)
-  const [error, setError] = useState(null)
-
-  useEffect(() => {
-    let cancelled = false
-    const load = () => {
-      if (document.hidden) return // Tab im Hintergrund: nicht abfragen
-      api
-        .get('/widgets/system/stats')
-        .then((data) => {
-          if (cancelled) return
-          setStats(data)
-          setError(null)
-        })
-        .catch((err) => !cancelled && setError(err.message))
-    }
-    load()
-    const interval = setInterval(load, refreshSeconds * 1000)
-    document.addEventListener('visibilitychange', load)
-    return () => {
-      cancelled = true
-      clearInterval(interval)
-      document.removeEventListener('visibilitychange', load)
-    }
-  }, [refreshSeconds])
+// Werte kommen alle 3 Sekunden über das gemeinsame Abo (lib/useServer.js)
+export default function System() {
+  const { data: stats, error } = useSystemStats()
 
   if (!stats) {
     return error ? <div className="error-text">{error}</div> : <p className="muted">Lade Systemwerte …</p>

@@ -222,3 +222,135 @@
 .cal-form-row .btn {
   margin-left: auto;
 }
+
+/* ---------- Kompakte Liste ("view": "agenda") ---------- */
+
+.agenda {
+  position: relative;
+  height: 100%;
+}
+
+.agenda-scroll {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+/* Sitzt oben rechts auf Höhe der Widget-Überschrift */
+.agenda-open {
+  position: absolute;
+  top: -32px;
+  right: 0;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: #8fe9ff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.agenda-open:hover {
+  color: #d2f7ff;
+}
+
+.agenda-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.widget:has(.agenda) {
+  overflow: visible;
+}
+
+.agenda-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.agenda-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid rgba(110, 160, 255, 0.12);
+}
+
+.agenda-date {
+  width: 44px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.agenda-weekday {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.agenda-day {
+  font: 600 18px var(--display);
+  color: var(--text-h);
+}
+
+.agenda-bar {
+  width: 2px;
+  align-self: stretch;
+  border-radius: 2px;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+}
+
+.agenda-body {
+  min-width: 0;
+}
+
+.agenda-title {
+  color: var(--text-h);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.agenda-when {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ---------- Monatsansicht als Fenster ---------- */
+
+.cal-dialog {
+  width: min(1100px, 94vw);
+  max-height: 92svh;
+  padding: 18px 20px 20px;
+  color: var(--text);
+  background: rgba(8, 18, 46, 0.92);
+  container-type: inline-size;
+  overflow: auto;
+}
+
+.cal-dialog::backdrop {
+  background: rgba(2, 6, 20, 0.7);
+  backdrop-filter: blur(6px);
+}
+
+.cal-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.cal-dialog .calendar {
+  height: min(620px, 78svh);
+}

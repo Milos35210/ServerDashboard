@@ -137,3 +137,57 @@ def test_every_configured_widget_has_frontend():
     }
     configured = {w["type"] for w in load_dashboard_config()["widgets"]}
     assert configured <= frontend_types, f"ohne Frontend: {configured - frontend_types}"
+
+
+def test_system_history(client):
+    from widgets.system import stats
+
+    # Zwei volle Messrunden einspielen, ohne auf den Hintergrund-Thread zu warten
+    for _ in range(stats.HISTORY_EVERY * 2):
+        stats.sampler.sample()
+    r = client.get("/api/widgets/system/history", params={"minutes": 5})
+    assert r.status_code == 200
+    data = r.json()
+    assert data["interval_seconds"] == 10
+    assert len(data["points"]) >= 2
+    point = data["points"][-1]
+    assert 0 <= point["cpu"] <= 100 and point["memory"] > 0
+
+    r = client.post("/api/actions/system/get_history", json={"minutes": 5})
+    summary = r.json()["result"]
+    assert summary["points"] >= 2 and "cpu_max" in summary
+
+    assert client.get("/api/widgets/system/history", params={"minutes": 0}).status_code == 422
+
+
+def test_link_check():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    from core.services import check_url
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(401)  # z. B. Login nötig: Dienst läuft trotzdem
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert check_url(f"http://127.0.0.1:{server.server_port}/", timeout=2)
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert not check_url(f"http://127.0.0.1:{server.server_port}/", timeout=1)
+    assert not check_url("kein-link", timeout=1)
+
+
+def test_services_endpoint(client, monkeypatch):
+    import main
+
+    config = {"services": [{"title": "Kaputt", "check": "http://127.0.0.1:9/"}, {"oops": 1}]}
+    monkeypatch.setattr(main, "load_dashboard_config", lambda: config)
+    assert client.get("/api/services").json() == [{"title": "Kaputt", "up": False}]

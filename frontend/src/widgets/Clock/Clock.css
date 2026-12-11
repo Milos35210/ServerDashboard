@@ -9,23 +9,24 @@
 }
 
 .clock-time {
-  font-family: var(--mono);
+  font-family: var(--display);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(40px, 22cqi, 120px);
+  font-size: clamp(44px, 22cqi, 110px);
   font-weight: 600;
   line-height: 1;
-  color: var(--text-h);
-  letter-spacing: -0.02em;
+  color: #f4f9ff;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 28px rgba(69, 224, 255, 0.45);
 }
 
 .clock-seconds {
-  font-size: 0.45em;
-  color: var(--text-muted);
-  margin-left: 2px;
+  font-size: 0.4em;
+  color: var(--accent);
+  margin-left: 4px;
 }
 
 .clock-date {
-  font-size: clamp(14px, 5cqi, 22px);
-  color: var(--text);
+  font-size: clamp(14px, 4.5cqi, 18px);
+  color: #9fb3da;
   text-align: center;
 }

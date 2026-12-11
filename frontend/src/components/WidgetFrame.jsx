@@ -40,7 +40,7 @@ function useStoredOpen(id, enabled) {
 }
 
 export default function WidgetFrame({ title, layout, children }) {
-  const { id, x = 1, y, w = 4, h = 3, collapsible = false } = layout
+  const { id, x = 1, y, w = 4, h = 3, collapsible = false, frame = true } = layout
   const [open, toggle] = useStoredOpen(id, collapsible)
   const collapsed = collapsible && !open
   const bodyId = `widget-body-${id}`
@@ -51,13 +51,19 @@ export default function WidgetFrame({ title, layout, children }) {
     '--h': collapsed ? 1 : h,
     ...(y ? { '--y': y } : {}),
   }
-  const classes = ['widget', y && 'has-row', collapsible && 'is-collapsible', collapsed && 'is-collapsed']
+  const classes = [
+    'widget',
+    frame ? 'glass' : 'is-frameless',
+    y && 'has-row',
+    collapsible && 'is-collapsible',
+    collapsed && 'is-collapsed',
+  ]
     .filter(Boolean)
     .join(' ')
 
   return (
-    <section className={classes} style={style} aria-label={title}>
-      {collapsible ? (
+    <section className={classes} style={style} aria-label={title} id={`widget-${id}`}>
+      {!frame ? null : collapsible ? (
         <button
           type="button"
           className="widget-header widget-toggle"

@@ -20,6 +20,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from core.config import FRONTEND_DIST, HOST, PORT, load_dashboard_config
+from core.services import service_status
 from core.registry import discover_widgets
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -49,6 +50,12 @@ def health():
 def dashboard():
     """Titel und Anordnung der Widgets aus config/dashboard.json."""
     return load_dashboard_config()
+
+
+@app.get("/api/services")
+def services():
+    """Dienste aus config/dashboard.json ("services"), jeweils mit Angabe ob erreichbar."""
+    return service_status(load_dashboard_config().get("services", []))
 
 
 @app.get("/api/actions")
