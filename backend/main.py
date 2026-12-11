@@ -10,14 +10,19 @@ oder
     uvicorn main:app --host 0.0.0.0 --port 8000
 """
 
+import base64
+import binascii
 import logging
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, Literal
 
 import uvicorn
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
+
+from ai import assistant
+from ai.provider import AIError, AIRequest, Turn
 
 from core.config import FRONTEND_DIST, HOST, PORT, load_dashboard_config
 from core.services import service_status
@@ -79,7 +84,85 @@ def run_action(widget_id: str, action_name: str, params: dict[str, Any] = Body(d
         parsed = action.params.model_validate(params)
     except ValidationError as e:
         raise HTTPException(422, e.errors(include_url=False, include_context=False)) from e
-    return {"result": action.handler(parsed)}
+    try:
+        return {"result": action.handler(parsed)}
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+
+
+# --- KI-Assistent (JARVIS) ---
+
+MAX_AUDIO_BYTES = 8 * 1024 * 1024  # gut 5 Minuten Sprache, Gemini erlaubt 20 MB pro Anfrage
+
+
+class AskTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(max_length=4000)
+
+
+class AskBody(BaseModel):
+    text: str | None = Field(None, max_length=4000, description="Frage als Text")
+    audio: str | None = Field(None, description="Sprachaufnahme, Base64")
+    mime_type: str | None = Field(None, description="z. B. audio/webm oder audio/ogg")
+    history: list[AskTurn] = Field(default_factory=list, description="Bisheriges Gespräch, älteste zuerst")
+
+
+def _assistant_settings() -> dict:
+    config = load_dashboard_config()
+    settings = config.get("assistant") or {}
+    return {"name": settings.get("name") or "JARVIS", "user": config.get("name"), "theme": settings.get("theme") or "blue"}
+
+
+@app.get("/api/ai/status")
+def ai_status():
+    """Ist ein KI-Anbieter eingerichtet? Dazu Name und Farbe des Assistenten."""
+    provider = assistant.get_provider()
+    return {
+        **_assistant_settings(),
+        "enabled": provider is not None,
+        "provider": provider.name if provider else None,
+        "model": provider.model if provider else None,
+    }
+
+
+@app.post("/api/ai/ask")
+def ai_ask(body: AskBody):
+    """Frage an den Assistenten, als Text oder Sprachaufnahme. Er darf dabei Widget-Aktionen ausführen."""
+    provider = assistant.get_provider()
+    if provider is None:
+        raise HTTPException(503, "Kein KI-Schlüssel eingerichtet: GEMINI_API_KEY in die .env eintragen.")
+    audio = None
+    if body.audio:
+        try:
+            audio = base64.b64decode(body.audio, validate=True)
+        except (binascii.Error, ValueError) as e:
+            raise HTTPException(422, "Sprachaufnahme ist kein gültiges Base64") from e
+        if len(audio) > MAX_AUDIO_BYTES:
+            raise HTTPException(413, "Sprachaufnahme ist zu lang")
+    text = (body.text or "").strip()
+    if not text and not audio:
+        raise HTTPException(422, "Bitte Text oder eine Sprachaufnahme schicken")
+
+    settings = _assistant_settings()
+    request = AIRequest(
+        system=assistant.system_prompt(settings["name"], settings["user"], has_audio=audio is not None),
+        text=text or None,
+        audio=audio,
+        audio_mime=(body.mime_type or "audio/webm").split(";")[0].strip(),
+        history=[Turn(t.role, t.text) for t in body.history[-8:]],
+    )
+    try:
+        reply = assistant.ask(provider, WIDGETS, request)
+    except AIError as e:
+        raise HTTPException(502, str(e)) from e
+    return {
+        "heard": reply.heard or text,
+        "answer": reply.text,
+        "actions": [
+            {"widget": c.widget, "action": c.action, "ok": c.ok, **({"error": c.error} if c.error else {})}
+            for c in reply.tool_calls
+        ],
+    }
 
 
 for _widget in WIDGETS.values():

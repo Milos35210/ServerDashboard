@@ -4,6 +4,7 @@ import { useServices } from '../lib/useServer.js'
 import { widgetTypes } from '../widgets/registry.js'
 import Sidebar from './Sidebar.jsx'
 import WidgetFrame from './WidgetFrame.jsx'
+import Jarvis from './jarvis/Jarvis.jsx'
 import './Shell.css'
 
 const dateFormat = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
@@ -77,6 +78,7 @@ export default function Dashboard() {
               {summary && ` · ${summary}`}
             </p>
           </div>
+          <Jarvis title={config.title} />
         </header>
         <main className="dashboard-grid">
           {config.widgets.map((item) => {
