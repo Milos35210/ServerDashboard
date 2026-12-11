@@ -96,6 +96,30 @@ sudo systemctl disable --now dashboard-update.timer   # Auto-Update aus (enable 
 Bitte auf dem Pi nichts im Repo ändern oder committen, sonst bricht das Update ab und sagt
 warum. Port und Host aus dem ersten `install.sh`-Lauf bleiben bei Updates erhalten.
 
+### System-Update mit Neustart
+
+Um **4:30** kommt das ganze System dran: `deploy/server-update.sh` installiert alle
+Paket-Updates (`apt full-upgrade`, ohne Rückfragen) und startet den Pi danach neu, aber
+**nur wenn nötig**, also wenn Ubuntu `/var/run/reboot-required` anlegt (neuer Kernel,
+systemd, libc, ...) oder `piboot-try --test` neue Boot-Dateien meldet. Dann startet es mit
+`piboot-try --reboot` direkt in die neuen Dateien, ohne doppelten Boot. Läuft das
+Dashboard-Update von 4 Uhr da noch, wartet es darauf. Schlägt das Update fehl, gibt es
+keinen Neustart. War der Pi um 4:30 aus, wird nichts nachgeholt, damit er nie tagsüber
+überraschend neu startet. `install.sh` richtet den Timer `server-update.timer` ein.
+
+```bash
+sudo ./deploy/server-update.sh --no-reboot          # sofort updaten, nur sagen ob Neustart nötig
+sudo ./deploy/server-update.sh                      # sofort updaten und ggf. neu starten
+journalctl -u server-update -n 80                   # was das letzte nächtliche Update gemacht hat
+systemctl list-timers dashboard-update server-update
+sudo systemctl disable --now server-update.timer    # System-Update aus (enable --now = wieder an)
+```
+
+Die Uhrzeiten gelten in der Zeitzone des Pi. Ubuntu-Images stehen oft auf UTC, prüfen mit
+`timedatectl`, umstellen mit `sudo timedatectl set-timezone Europe/Berlin`. Docker-Container
+wie Caddy oder Immich starten nach dem Neustart von selbst, wenn sie eine Restart-Policy
+haben (`restart: always` / `unless-stopped`). Ihre Images aktualisiert das Skript nicht.
+
 Nützliche Befehle:
 
 ```bash

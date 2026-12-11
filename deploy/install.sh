@@ -86,7 +86,7 @@ else
   exit 1
 fi
 
-# 4. systemd-Dienst und Timer für automatische Updates -------------------------
+# 4. systemd-Dienst und Timer für automatische Updates (Dashboard + System) -----
 step "systemd-Dienst einrichten"
 render_unit() {
   sed -e "s|__APP_DIR__|$APP_DIR|g" \
@@ -95,22 +95,30 @@ render_unit() {
       -e "s|__PORT__|$PORT|g" \
       "$APP_DIR/deploy/$1" | as_root tee "$SYSTEMD_DIR/$1" >/dev/null
 }
-# Den Update-Timer nur beim allerersten Mal einschalten. Wer ihn abgeschaltet hat,
-# bekommt ihn durch einen späteren Lauf nicht ungefragt zurück.
+# Die Timer nur beim allerersten Mal einschalten. Wer einen abgeschaltet hat, bekommt
+# ihn durch einen späteren Lauf nicht ungefragt zurück.
 first_update_timer=0
 [ -f "$SYSTEMD_DIR/dashboard-update.timer" ] || first_update_timer=1
+first_server_timer=0
+[ -f "$SYSTEMD_DIR/server-update.timer" ] || first_server_timer=1
 
 render_unit dashboard.service
 render_unit dashboard-update.service
 render_unit dashboard-update.timer
+render_unit server-update.service
+render_unit server-update.timer
 as_root systemctl daemon-reload
 as_root systemctl enable --quiet dashboard
 as_root systemctl restart dashboard
-if [ "$first_update_timer" = 1 ]; then
-  as_root systemctl enable --now --quiet dashboard-update.timer
-else
-  as_root systemctl try-restart dashboard-update.timer
-fi
+enable_timer() {
+  if [ "$2" = 1 ]; then
+    as_root systemctl enable --now --quiet "$1"
+  else
+    as_root systemctl try-restart "$1"
+  fi
+}
+enable_timer dashboard-update.timer "$first_update_timer"
+enable_timer server-update.timer "$first_server_timer"
 
 # 5. Kurzer Test ---------------------------------------------------------------
 for _ in $(seq 1 20); do
@@ -138,6 +146,11 @@ if curl -fs "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1; then
     echo "  Auto-Update:     an (täglich um 4 Uhr, sofort: ./deploy/update.sh)"
   else
     echo "  Auto-Update:     aus (einschalten: sudo systemctl enable --now dashboard-update.timer)"
+  fi
+  if systemctl is-enabled --quiet server-update.timer 2>/dev/null; then
+    echo "  System-Update:   an (täglich um 4:30, Neustart nur wenn nötig)"
+  else
+    echo "  System-Update:   aus (einschalten: sudo systemctl enable --now server-update.timer)"
   fi
 else
   warn "Der Dienst antwortet nicht. Logs ansehen mit: journalctl -u dashboard -n 50"
