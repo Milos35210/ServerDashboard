@@ -1,0 +1,16 @@
+# Vorlage: install.sh legt die fertige Datei unter /etc/systemd/system/ ab.
+# Wird von server-update.timer gestartet, siehe deploy/server-update.sh.
+
+[Unit]
+Description=Pi: System-Update (apt) und Neustart, falls nötig
+After=network-online.target
+Wants=network-online.target
+# Läuft das Dashboard-Update von 4 Uhr noch, erst darauf warten, damit der Neustart
+# nicht mitten in den Frontend-Build fällt.
+After=dashboard-update.service
+
+[Service]
+Type=oneshot
+ExecStart=__APP_DIR__/deploy/server-update.sh
+TimeoutStartSec=2h
+Nice=10

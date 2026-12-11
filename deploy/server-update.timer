@@ -1,0 +1,14 @@
+# Vorlage: install.sh legt die fertige Datei unter /etc/systemd/system/ ab.
+# Startet jede Nacht um 4:30 server-update.service, also nach dem Dashboard-Update um 4 Uhr.
+# Kein Nachholen: War der Pi um 4:30 aus, wartet das Update bis zur nächsten Nacht. So
+# startet der Pi nie tagsüber überraschend neu.
+
+[Unit]
+Description=Pi: jede Nacht System-Update, Neustart nur wenn nötig
+
+[Timer]
+OnCalendar=*-*-* 04:30:00
+Persistent=false
+
+[Install]
+WantedBy=timers.target
